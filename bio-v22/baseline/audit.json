@@ -1,0 +1,3059 @@
+{
+  "repo": "roime81/trimorious-22-bio-TRIMORIOUS_BIO_v2.2",
+  "revision": "b496d1eb7d176049c93d3ec1436a873087d265fc",
+  "config": {
+    "context": 2048,
+    "dim": 2048,
+    "experts": 4,
+    "ff": 2048,
+    "heads": 16,
+    "kv_heads": 16,
+    "layers": 18,
+    "model_type": "trimorious_bio",
+    "transformers_version": "5.24.0",
+    "vocab_size": 342
+  },
+  "tokenizer_config": {
+    "backend": "tokenizers",
+    "bos_token": "<s>",
+    "eos_token": "</s>",
+    "model_max_length": 1000000000000000019884624838656,
+    "pad_token": "<pad>",
+    "tokenizer_class": "TokenizersBackend",
+    "unk_token": "<unk>"
+  },
+  "vocab_base": 342,
+  "vocab_actual": 342,
+  "contiguous_ids": true,
+  "vocab_matches_config": true,
+  "target_32768": false,
+  "tokenization_cases": [
+    {
+      "text": "0123456789",
+      "ids": [
+        3,
+        9,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "decoded": "<unk> 1 <unk> <unk> <unk> <unk> <unk> <unk> <unk> <unk>",
+      "exact_roundtrip": false
+    },
+    {
+      "text": "P(θ | D) ∝ P(D | θ)P(θ)",
+      "ids": [
+        21,
+        4,
+        3,
+        3,
+        3,
+        5,
+        3,
+        21,
+        4,
+        3,
+        3,
+        3,
+        5,
+        21,
+        4,
+        3,
+        5
+      ],
+      "decoded": "P ( <unk> <unk> <unk> ) <unk> P ( <unk> <unk> <unk> ) P ( <unk> )",
+      "exact_roundtrip": false
+    },
+    {
+      "text": "∇²ψ + k²ψ = 0",
+      "ids": [
+        3,
+        3,
+        3,
+        3,
+        41,
+        3,
+        3,
+        10,
+        3
+      ],
+      "decoded": "<unk> <unk> <unk> <unk> k <unk> <unk> = <unk>",
+      "exact_roundtrip": false
+    },
+    {
+      "text": "C₆H₁₂O₆",
+      "ids": [
+        12,
+        3,
+        16,
+        3,
+        3,
+        3,
+        3
+      ],
+      "decoded": "C <unk> H <unk> <unk> <unk> <unk>",
+      "exact_roundtrip": false
+    },
+    {
+      "text": "def f(x):\n    return x**2",
+      "ids": [
+        35,
+        36,
+        37,
+        37,
+        4,
+        54,
+        5,
+        3,
+        72,
+        149,
+        48,
+        44,
+        54,
+        3,
+        3,
+        3
+      ],
+      "decoded": "d e f f ( x ) <unk> re tu r n x <unk> <unk> <unk>",
+      "exact_roundtrip": false
+    },
+    {
+      "text": "BRCA1 c.5266dupC",
+      "ids": [
+        3,
+        22,
+        12,
+        11,
+        9,
+        34,
+        8,
+        3,
+        3,
+        3,
+        3,
+        35,
+        51,
+        46,
+        12
+      ],
+      "decoded": "<unk> R C A 1 c . <unk> <unk> <unk> <unk> d u p C",
+      "exact_roundtrip": false
+    },
+    {
+      "text": "Hello, world!",
+      "ids": [
+        16,
+        36,
+        42,
+        123,
+        6,
+        53,
+        108,
+        42,
+        35,
+        3
+      ],
+      "decoded": "H e l lo , w or l d <unk>",
+      "exact_roundtrip": false
+    }
+  ],
+  "attention_config": {
+    "q": 16,
+    "kv": 16,
+    "gqa_candidate": false
+  },
+  "source_classes": {
+    "model.py": {
+      "classes": [
+        "Config",
+        "Expert",
+        "Router",
+        "MoE",
+        "Block",
+        "Model"
+      ],
+      "sha256": "a1af9002296a1e70c2aacdabdad9907c4c6b79223e8c3af3d2d79fa4a5d02b96"
+    },
+    "src/__init__.py": {
+      "classes": [],
+      "sha256": "23e4c38a83a4638e4ed3ec9acec4847105e5fc81b6a2af2106741bb42c1b6ebb"
+    },
+    "src/data.py": {
+      "classes": [
+        "Stream"
+      ],
+      "sha256": "3966dce653d299083431119ec9e712be5d69ba71d7d83823a49294085affd440"
+    },
+    "src/model.py": {
+      "classes": [
+        "Config",
+        "Expert",
+        "Router",
+        "MoE",
+        "Block",
+        "Model"
+      ],
+      "sha256": "a1af9002296a1e70c2aacdabdad9907c4c6b79223e8c3af3d2d79fa4a5d02b96"
+    },
+    "src/post.py": {
+      "classes": [],
+      "sha256": "93fb7f5ec9027ed3bb57aa2d65f05f61e88edf5a137102322ba0fc39a54b96e6"
+    },
+    "src/remote.py": {
+      "classes": [
+        "Remote"
+      ],
+      "sha256": "3fe4feda3819ef617c402a131108b8d23c82e1c6874e098c6a4aae0e7b28c87a"
+    },
+    "src/tests.py": {
+      "classes": [
+        "ByteFixture"
+      ],
+      "sha256": "7fa2272388533481f01dd5e0e070f3adf09548ff786c58494a110313a7dcbac6"
+    },
+    "src/train.py": {
+      "classes": [],
+      "sha256": "0883041ff0a2964fe7526f95a36112e43fc043a2916cc8b444d3fde1bcb4d6ae"
+    }
+  },
+  "checkpoint_tensors": {
+    "model.embeddings.weight": {
+      "shape": [
+        32768,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.final_ln.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.0.attn.k_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.0.attn.o_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.0.attn.q_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.0.attn.v_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.0.ln1.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.0.ln2.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.0.moe.experts.0.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.0.moe.experts.0.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.0.moe.experts.0.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.0.moe.experts.1.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.0.moe.experts.1.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.0.moe.experts.1.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.0.moe.experts.2.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.0.moe.experts.2.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.0.moe.experts.2.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.0.moe.experts.3.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.0.moe.experts.3.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.0.moe.experts.3.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.0.moe.router.gate.weight": {
+      "shape": [
+        4,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.1.attn.k_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.1.attn.o_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.1.attn.q_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.1.attn.v_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.1.ln1.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.1.ln2.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.1.moe.experts.0.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.1.moe.experts.0.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.1.moe.experts.0.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.1.moe.experts.1.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.1.moe.experts.1.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.1.moe.experts.1.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.1.moe.experts.2.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.1.moe.experts.2.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.1.moe.experts.2.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.1.moe.experts.3.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.1.moe.experts.3.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.1.moe.experts.3.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.1.moe.router.gate.weight": {
+      "shape": [
+        4,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.10.attn.k_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.10.attn.o_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.10.attn.q_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.10.attn.v_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.10.ln1.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.10.ln2.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.10.moe.experts.0.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.10.moe.experts.0.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.10.moe.experts.0.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.10.moe.experts.1.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.10.moe.experts.1.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.10.moe.experts.1.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.10.moe.experts.2.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.10.moe.experts.2.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.10.moe.experts.2.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.10.moe.experts.3.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.10.moe.experts.3.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.10.moe.experts.3.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.10.moe.router.gate.weight": {
+      "shape": [
+        4,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.11.attn.k_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.11.attn.o_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.11.attn.q_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.11.attn.v_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.11.ln1.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.11.ln2.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.11.moe.experts.0.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.11.moe.experts.0.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.11.moe.experts.0.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.11.moe.experts.1.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.11.moe.experts.1.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.11.moe.experts.1.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.11.moe.experts.2.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.11.moe.experts.2.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.11.moe.experts.2.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.11.moe.experts.3.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.11.moe.experts.3.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.11.moe.experts.3.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.11.moe.router.gate.weight": {
+      "shape": [
+        4,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.12.attn.k_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.12.attn.o_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.12.attn.q_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.12.attn.v_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.12.ln1.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.12.ln2.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.12.moe.experts.0.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.12.moe.experts.0.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.12.moe.experts.0.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.12.moe.experts.1.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.12.moe.experts.1.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.12.moe.experts.1.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.12.moe.experts.2.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.12.moe.experts.2.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.12.moe.experts.2.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.12.moe.experts.3.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.12.moe.experts.3.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.12.moe.experts.3.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.12.moe.router.gate.weight": {
+      "shape": [
+        4,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.13.attn.k_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.13.attn.o_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.13.attn.q_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.13.attn.v_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.13.ln1.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.13.ln2.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.13.moe.experts.0.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.13.moe.experts.0.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.13.moe.experts.0.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.13.moe.experts.1.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.13.moe.experts.1.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.13.moe.experts.1.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.13.moe.experts.2.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.13.moe.experts.2.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.13.moe.experts.2.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.13.moe.experts.3.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.13.moe.experts.3.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.13.moe.experts.3.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.13.moe.router.gate.weight": {
+      "shape": [
+        4,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.14.attn.k_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.14.attn.o_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.14.attn.q_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.14.attn.v_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.14.ln1.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.14.ln2.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.14.moe.experts.0.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.14.moe.experts.0.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.14.moe.experts.0.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.14.moe.experts.1.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.14.moe.experts.1.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.14.moe.experts.1.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.14.moe.experts.2.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.14.moe.experts.2.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.14.moe.experts.2.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.14.moe.experts.3.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.14.moe.experts.3.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.14.moe.experts.3.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.14.moe.router.gate.weight": {
+      "shape": [
+        4,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.15.attn.k_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.15.attn.o_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.15.attn.q_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.15.attn.v_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.15.ln1.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.15.ln2.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.15.moe.experts.0.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.15.moe.experts.0.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.15.moe.experts.0.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.15.moe.experts.1.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.15.moe.experts.1.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.15.moe.experts.1.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.15.moe.experts.2.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.15.moe.experts.2.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.15.moe.experts.2.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.15.moe.experts.3.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.15.moe.experts.3.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.15.moe.experts.3.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.15.moe.router.gate.weight": {
+      "shape": [
+        4,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.16.attn.k_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.16.attn.o_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.16.attn.q_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.16.attn.v_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.16.ln1.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.16.ln2.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.16.moe.experts.0.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.16.moe.experts.0.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.16.moe.experts.0.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.16.moe.experts.1.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.16.moe.experts.1.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.16.moe.experts.1.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.16.moe.experts.2.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.16.moe.experts.2.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.16.moe.experts.2.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.16.moe.experts.3.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.16.moe.experts.3.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.16.moe.experts.3.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.16.moe.router.gate.weight": {
+      "shape": [
+        4,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.17.attn.k_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.17.attn.o_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.17.attn.q_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.17.attn.v_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.17.ln1.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.17.ln2.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.17.moe.experts.0.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.17.moe.experts.0.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.17.moe.experts.0.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.17.moe.experts.1.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.17.moe.experts.1.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.17.moe.experts.1.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.17.moe.experts.2.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.17.moe.experts.2.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.17.moe.experts.2.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.17.moe.experts.3.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.17.moe.experts.3.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.17.moe.experts.3.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.17.moe.router.gate.weight": {
+      "shape": [
+        4,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.2.attn.k_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.2.attn.o_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.2.attn.q_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.2.attn.v_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.2.ln1.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.2.ln2.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.2.moe.experts.0.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.2.moe.experts.0.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.2.moe.experts.0.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.2.moe.experts.1.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.2.moe.experts.1.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.2.moe.experts.1.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.2.moe.experts.2.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.2.moe.experts.2.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.2.moe.experts.2.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.2.moe.experts.3.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.2.moe.experts.3.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.2.moe.experts.3.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.2.moe.router.gate.weight": {
+      "shape": [
+        4,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.3.attn.k_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.3.attn.o_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.3.attn.q_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.3.attn.v_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.3.ln1.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.3.ln2.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.3.moe.experts.0.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.3.moe.experts.0.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.3.moe.experts.0.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.3.moe.experts.1.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.3.moe.experts.1.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.3.moe.experts.1.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.3.moe.experts.2.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.3.moe.experts.2.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.3.moe.experts.2.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.3.moe.experts.3.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.3.moe.experts.3.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.3.moe.experts.3.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.3.moe.router.gate.weight": {
+      "shape": [
+        4,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.4.attn.k_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.4.attn.o_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.4.attn.q_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.4.attn.v_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.4.ln1.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.4.ln2.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.4.moe.experts.0.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.4.moe.experts.0.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.4.moe.experts.0.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.4.moe.experts.1.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.4.moe.experts.1.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.4.moe.experts.1.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.4.moe.experts.2.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.4.moe.experts.2.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.4.moe.experts.2.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.4.moe.experts.3.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.4.moe.experts.3.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.4.moe.experts.3.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.4.moe.router.gate.weight": {
+      "shape": [
+        4,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.5.attn.k_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.5.attn.o_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.5.attn.q_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.5.attn.v_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.5.ln1.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.5.ln2.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.5.moe.experts.0.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.5.moe.experts.0.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.5.moe.experts.0.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.5.moe.experts.1.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.5.moe.experts.1.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.5.moe.experts.1.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.5.moe.experts.2.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.5.moe.experts.2.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.5.moe.experts.2.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.5.moe.experts.3.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.5.moe.experts.3.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.5.moe.experts.3.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.5.moe.router.gate.weight": {
+      "shape": [
+        4,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.6.attn.k_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.6.attn.o_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.6.attn.q_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.6.attn.v_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.6.ln1.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.6.ln2.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.6.moe.experts.0.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.6.moe.experts.0.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.6.moe.experts.0.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.6.moe.experts.1.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.6.moe.experts.1.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.6.moe.experts.1.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.6.moe.experts.2.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.6.moe.experts.2.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.6.moe.experts.2.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.6.moe.experts.3.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.6.moe.experts.3.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.6.moe.experts.3.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.6.moe.router.gate.weight": {
+      "shape": [
+        4,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.7.attn.k_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.7.attn.o_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.7.attn.q_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.7.attn.v_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.7.ln1.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.7.ln2.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.7.moe.experts.0.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.7.moe.experts.0.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.7.moe.experts.0.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.7.moe.experts.1.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.7.moe.experts.1.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.7.moe.experts.1.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.7.moe.experts.2.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.7.moe.experts.2.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.7.moe.experts.2.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.7.moe.experts.3.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.7.moe.experts.3.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.7.moe.experts.3.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.7.moe.router.gate.weight": {
+      "shape": [
+        4,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.8.attn.k_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.8.attn.o_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.8.attn.q_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.8.attn.v_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.8.ln1.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.8.ln2.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.8.moe.experts.0.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.8.moe.experts.0.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.8.moe.experts.0.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.8.moe.experts.1.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.8.moe.experts.1.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.8.moe.experts.1.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.8.moe.experts.2.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.8.moe.experts.2.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.8.moe.experts.2.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.8.moe.experts.3.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.8.moe.experts.3.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.8.moe.experts.3.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.8.moe.router.gate.weight": {
+      "shape": [
+        4,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.9.attn.k_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.9.attn.o_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.9.attn.q_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.9.attn.v_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.9.ln1.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.9.ln2.weight": {
+      "shape": [
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.9.moe.experts.0.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.9.moe.experts.0.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.9.moe.experts.0.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.9.moe.experts.1.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.9.moe.experts.1.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.9.moe.experts.1.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.9.moe.experts.2.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.9.moe.experts.2.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.9.moe.experts.2.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.9.moe.experts.3.down_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.9.moe.experts.3.gate_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.9.moe.experts.3.up_proj.weight": {
+      "shape": [
+        2048,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.layers.9.moe.router.gate.weight": {
+      "shape": [
+        4,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    },
+    "model.lm_head.weight": {
+      "shape": [
+        32768,
+        2048
+      ],
+      "dtype": "F32",
+      "file": "model.safetensors"
+    }
+  },
+  "checkpoint_tensor_elements": 1342400512,
+  "files": [
+    {
+      "name": ".gitattributes",
+      "size": 1519
+    },
+    {
+      "name": "README.md",
+      "size": 290
+    },
+    {
+      "name": "config.json",
+      "size": 207
+    },
+    {
+      "name": "generation_config.json",
+      "size": 177
+    },
+    {
+      "name": "model.py",
+      "size": 6653
+    },
+    {
+      "name": "model.safetensors",
+      "size": 5369642352
+    },
+    {
+      "name": "src/__init__.py",
+      "size": 50
+    },
+    {
+      "name": "src/data.py",
+      "size": 12162
+    },
+    {
+      "name": "src/model.py",
+      "size": 6653
+    },
+    {
+      "name": "src/post.py",
+      "size": 12256
+    },
+    {
+      "name": "src/remote.py",
+      "size": 7329
+    },
+    {
+      "name": "src/tests.py",
+      "size": 6481
+    },
+    {
+      "name": "src/train.py",
+      "size": 9274
+    },
+    {
+      "name": "tokenizer.json",
+      "size": 20853
+    },
+    {
+      "name": "tokenizer.jsonfixed",
+      "size": 20472
+    },
+    {
+      "name": "tokenizer/merges.txt",
+      "size": 14
+    },
+    {
+      "name": "tokenizer/special_tokens_map.json",
+      "size": 98
+    },
+    {
+      "name": "tokenizer/tokenizer.json",
+      "size": 5598
+    },
+    {
+      "name": "tokenizer/tokenizer_config.json",
+      "size": 174
+    },
+    {
+      "name": "tokenizer/vocab.json",
+      "size": 2151
+    },
+    {
+      "name": "tokenizer_config.json",
+      "size": 220
+    }
+  ],
+  "local_sha256": {
+    ".gitattributes": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361",
+    "README.md": "fa5fd0c01fc554dc87cdbe53900ac903ee5f60b1142c576291fcc276ab4f802d",
+    "config.json": "c62f7c3b4f84915d2f0035b6d03b149c602f0a09fd9742a7b4893318fc852237",
+    "generation_config.json": "3b03bbbf97881fa318d0df6186c03bedc95bb5cad785b0bbd1b50ac714bfcea9",
+    "model.py": "a1af9002296a1e70c2aacdabdad9907c4c6b79223e8c3af3d2d79fa4a5d02b96",
+    "model.safetensors": "6f713d1ae189aa2b887080e1693f228730d9fb497093b2f767f36b365f550b74",
+    "src/__init__.py": "23e4c38a83a4638e4ed3ec9acec4847105e5fc81b6a2af2106741bb42c1b6ebb",
+    "src/data.py": "3966dce653d299083431119ec9e712be5d69ba71d7d83823a49294085affd440",
+    "src/model.py": "a1af9002296a1e70c2aacdabdad9907c4c6b79223e8c3af3d2d79fa4a5d02b96",
+    "src/post.py": "93fb7f5ec9027ed3bb57aa2d65f05f61e88edf5a137102322ba0fc39a54b96e6",
+    "src/remote.py": "3fe4feda3819ef617c402a131108b8d23c82e1c6874e098c6a4aae0e7b28c87a",
+    "src/tests.py": "7fa2272388533481f01dd5e0e070f3adf09548ff786c58494a110313a7dcbac6",
+    "src/train.py": "0883041ff0a2964fe7526f95a36112e43fc043a2916cc8b444d3fde1bcb4d6ae",
+    "tokenizer/merges.txt": "215a6aba00d27bcd42b8ad1dccc4b4d23f40decc150bdbf0d5ce6bb2410708df",
+    "tokenizer/special_tokens_map.json": "374757794ca394ad14bb051fb3415873ae5c92660ac89383f666b7094973e020",
+    "tokenizer/tokenizer.json": "233ba08a4eb44d341a954d7e4df8e30531ef2ac495a1776801cc1c539074c74a",
+    "tokenizer/tokenizer_config.json": "37bd19256e0a04bc81a1a2fcba52e3a35312a4868ff4cf0d3e2abb58306dea4a",
+    "tokenizer/vocab.json": "df948635664f0e55296a2e89ae33e4633758d1c5e94c01c1e52f1129eb9fe33a",
+    "tokenizer.json": "a2213864cdc997802bafc1ddf69dc315ecbc05fd1674fe5d9461b568990354d5",
+    "tokenizer_config.json": "ad6dc6a5790d0f94170998ab79921c97d28ea54602abcdb33cba3132d13ac233"
+  },
+  "limitations": "Static audit only. Config head counts do not prove actual GQA execution; tensor elements include buffers. No benchmark or training executed."
+}
