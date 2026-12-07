@@ -1,0 +1,88 @@
+name: Bio v2.2 full test-set benchmark
+on:
+  push:
+    branches: [feature/bio-v22-foundation]
+    paths: ['.github/workflows/bio-v22-full-benchmark.yml', 'bio-v22/scripts/full_benchmark.py', 'bio-v22/scripts/aggregate_full_benchmark.py', 'bio-v22/scripts/publish_full_benchmark.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bio-v22-scientific-pilot
+  cancel-in-progress: false
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        revision: [before, after_first_pilot, current]
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install huggingface_hub==0.34.4 tokenizers==0.21.4 safetensors==0.5.3 transformers==4.51.3 requests==2.32.5
+      - name: Run exact full evaluation shard
+        run: python bio-v22/scripts/full_benchmark.py --revision "$REVISION" --shard "$SHARD" --out "$RUNNER_TEMP/full-eval/report.json"
+        env:
+          REVISION: ${{ matrix.revision }}
+          SHARD: ${{ matrix.shard }}
+          HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: full-eval-${{ matrix.revision }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/full-eval/report.json
+          if-no-files-found: error
+          retention-days: 14
+  aggregate:
+    needs: evaluate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: full-eval-*
+          path: reports
+      - run: python bio-v22/scripts/aggregate_full_benchmark.py --reports reports --out full-evaluation/evaluation_full.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: full-benchmark-complete
+          path: full-evaluation/evaluation_full.json
+          if-no-files-found: error
+          retention-days: 30
+  publish:
+    needs: aggregate
+    if: github.ref == 'refs/heads/feature/bio-v22-foundation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: full-benchmark-complete
+          path: full-evaluation
+      - run: pip install huggingface_hub==0.34.4
+      - name: Publish complete benchmark report and model card without changing weights
+        run: python bio-v22/scripts/publish_full_benchmark.py --report full-evaluation/evaluation_full.json --out release-evidence
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
