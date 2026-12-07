@@ -2,7 +2,7 @@ name: Train and evaluate Bio v2.2 scientific pilot
 on:
   push:
     branches: [feature/bio-v22-foundation]
-    paths: ['.github/workflows/train-evaluate-bio-v22.yml']
+    paths: ['.github/workflows/train-evaluate-bio-v22.yml', 'bio-v22/scripts/scientific_pilot.py']
   workflow_dispatch:
 permissions:
   contents: read

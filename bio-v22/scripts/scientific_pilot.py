@@ -75,13 +75,17 @@ def score_options(model,tok,item,device):
     assert len(ids)>0 and len(ids)<model.config.max_position_embeddings-16
     prefix=torch.tensor([ids],device=device)
     scores={}
-    for label in item["choices"]:
-        suffix=encode(tok," "+label)
-        assert suffix
-        allids=torch.tensor([ids+suffix],device=device)
-        logits=model(allids).logits[0,len(ids)-1:len(ids)+len(suffix)-1].float()
-        targets=torch.tensor(suffix,device=device)
-        scores[label]=float(F.log_softmax(logits,-1).gather(1,targets[:,None]).sum().item())
+    suffixes={label:encode(tok," "+label) for label in item["choices"]}
+    assert all(suffixes.values())
+    if all(len(v)==1 for v in suffixes.values()):
+        logits=F.log_softmax(model(prefix).logits[0,-1].float(),-1)
+        scores={k:float(logits[v[0]]) for k,v in suffixes.items()}
+    else:
+        for label,suffix in suffixes.items():
+            allids=torch.tensor([ids+suffix],device=device)
+            logits=model(allids).logits[0,len(ids)-1:len(ids)+len(suffix)-1].float()
+            targets=torch.tensor(suffix,device=device)
+            scores[label]=float(F.log_softmax(logits,-1).gather(1,targets[:,None]).sum().item())
     assert all(math.isfinite(v) for v in scores.values())
     return max(scores,key=scores.get),scores
 def evaluate(model,tok,items,device):
@@ -116,19 +120,28 @@ def chunks(docs,tok,steps,seq):
     used=set()
     def pick(split,count):
         output=[]
-        for i in range(count):
-            src=sources[i%len(sources)]
-            pool=buckets[(split,src)]
-            for _ in range(len(pool)*2):
-                d=rng.choice(pool)
-                if d["sha256"] in used:continue
-                ids=encode(tok,d["text"])
-                if len(ids)<seq+1:continue
-                offset=rng.randrange(len(ids)-seq)
-                used.add(d["sha256"])
-                output.append((ids[offset:offset+seq+1],{"source":src,"path":d["path"],"document_sha256":d["sha256"],"token_offset":offset}))
-                break
-            else:raise RuntimeError("No eligible unique document for "+src)
+        pools={}
+        for src in sources:
+            pool=list(buckets.get((split,src),[]))
+            rng.shuffle(pool)
+            pools[src]=iter(pool)
+        while len(output)<count:
+            progress=False
+            for src in sources:
+                if len(output)>=count:break
+                for d in pools[src]:
+                    if d["sha256"] in used:continue
+                    ids=encode(tok,d["text"])
+                    if len(ids)<seq+1:continue
+                    offset=rng.randrange(len(ids)-seq)
+                    used.add(d["sha256"])
+                    output.append((ids[offset:offset+seq+1],{"source":src,"path":d["path"],"document_sha256":d["sha256"],"token_offset":offset}))
+                    progress=True
+                    break
+            if not progress:
+                raise RuntimeError(f"Only {len(output)} eligible unique {split} documents; require {count}")
+        from collections import Counter
+        print("DOCUMENT_SPLIT",split,dict(Counter(m["source"] for _,m in output)),flush=True)
         return output
     return pick("train",steps),pick("validation",len(sources)*2)
 def loss_for(model,ids,device):
