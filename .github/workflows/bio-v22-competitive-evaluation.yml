@@ -1,0 +1,65 @@
+name: Bio v2.2 full extended benchmark and Galactica research comparison
+on:
+  push:
+    branches: [feature/bio-v22-competitive-evaluation]
+    paths: ['.github/workflows/bio-v22-competitive-evaluation.yml','bio-v22/scripts/competitive_evaluation.py','bio-v22/scripts/aggregate_competitive.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+  HF_HUB_ETAG_TIMEOUT: '60'
+  HF_HUB_DOWNLOAD_TIMEOUT: '120'
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        model: [trimorious,galactica]
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install huggingface_hub==0.34.4 tokenizers==0.21.4 safetensors==0.5.3 transformers==4.51.3 requests==2.32.5 datasets==3.6.0
+      - run: docker pull python:3.11-slim
+      - name: Full extended comparison shard (no secrets)
+        run: python bio-v22/scripts/competitive_evaluation.py --model "${{ matrix.model }}" --shard "${{ matrix.shard }}" --out evidence/report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: competitive-${{ matrix.model }}-${{ matrix.shard }}
+          path: evidence/report.json
+          if-no-files-found: error
+          retention-days: 30
+  aggregate:
+    needs: evaluate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install huggingface_hub==0.34.4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: competitive-*
+          path: reports
+      - run: python bio-v22/scripts/aggregate_competitive.py --reports reports --out evidence/competitive_full.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: competitive-full
+          path: evidence/competitive_full.json
+          if-no-files-found: error
+          retention-days: 30
