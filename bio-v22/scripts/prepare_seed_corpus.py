@@ -14,6 +14,7 @@ SOURCES=[
  ("biopython/biopython","LICENSE.rst","Doc/Tutorial","Biopython License Agreement"),
  ("scikit-learn/scikit-learn","COPYING","doc","BSD-3-Clause"),
 ]
+PINS={"numpy/numpy":"c7ec8415ddf60962cea8a183baaaa25fca4aea35","scipy/scipy":"baf5ffb143ec1b44d3ac6c5ea319bcbaafc62bda","sympy/sympy":"82631a22492fb580b410927e17593b7d6b6fdac0","astropy/astropy":"57c012b6714f4c92b8d366b6eae21f8db9c6071f","rdkit/rdkit":"1566c608bf27b20629b3f5c3c6390c5ae247c12d","biopython/biopython":"671c206e01faccda9e1d9e64b7b2d63d0055f12a","scikit-learn/scikit-learn":"92040160de3c6ce20b53c6456dc5f42a771b5f14"}
 SKIP=("noncommercial","non-commercial","all rights reserved","cc by-nc","cc-by-nc","copyrighted material")
 def git(*args,cwd=None):
     return subprocess.check_output(["git","-c","core.hooksPath=/dev/null",*args],cwd=cwd,text=True).strip()
@@ -29,7 +30,11 @@ def main():
             dest=Path(td)/repo.replace("/","_")
             git("clone","--quiet","--depth","1","--filter=blob:none","--sparse","https://github.com/"+repo+".git",str(dest))
             git("sparse-checkout","set",doc,cwd=dest)
+            if git("rev-parse","HEAD",cwd=dest)!=PINS[repo]:
+                git("fetch","--depth","1","--filter=blob:none","origin",PINS[repo],cwd=dest)
+                git("checkout","--detach","FETCH_HEAD",cwd=dest)
             sha=git("rev-parse","HEAD",cwd=dest)
+            assert sha==PINS[repo]
             license_text=(dest/lic).read_text(encoding="utf-8")
             low=license_text.lower()
             if kind=="BSD-3-Clause":

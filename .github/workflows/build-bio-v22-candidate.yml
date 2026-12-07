@@ -29,7 +29,9 @@ jobs:
       - name: Strict native reload of migrated checkpoint in fresh process
         run: |
           python - <<'PY'
-          import os, torch
+          import os, torch, json, hashlib
+          from pathlib import Path
+          torch.set_num_threads(2)
           from transformers import AutoTokenizer,AutoModelForCausalLM
           root=os.path.join(os.environ["RUNNER_TEMP"],"bio-candidate")
           tok=AutoTokenizer.from_pretrained(root,local_files_only=True)
@@ -43,8 +45,29 @@ jobs:
           with torch.inference_mode():
               y=model.generate(**x,max_new_tokens=2,do_sample=False)
           assert y.shape[1]>x["input_ids"].shape[1] and y.max()<len(tok)
+          root=Path(root)
+          audit={"strict_load_passed":True,"generation_passed":True,"missing_keys":[],"unexpected_keys":[],"mismatched_keys":[],"vocab_size":len(tok),"output_token_ids":y[0].tolist()}
+          path=root/"native_reload_audit.json"
+          path.write_text(json.dumps(audit,indent=2))
+          manifest_path=root/"release_manifest.json"
+          manifest=json.loads(manifest_path.read_text())
+          manifest["files"][path.name]=hashlib.sha256(path.read_bytes()).hexdigest()
+          manifest_path.write_text(json.dumps(manifest,indent=2))
           print("Strict remote-code-compatible native reload and generation passed.")
           PY
+      - name: Stage verified research migration in existing Hugging Face repository
+        id: stage
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/bio-v22-foundation'
+        run: python bio-v22/scripts/stage_candidate.py --folder "$RUNNER_TEMP/bio-candidate"
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      - name: Validate exact published candidate from Hub without token
+        if: steps.stage.outcome == 'success'
+        run: |
+          python bio-v22/scripts/validate_candidate.py --revision "$CANDIDATE" --folder "$RUNNER_TEMP/bio-remote-verification"
+        env:
+          CANDIDATE: ${{ steps.stage.outputs.candidate_sha }}
+          HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
       - name: Retain tokenizer, source and audit evidence (weights excluded)
         if: always()
         uses: actions/upload-artifact@v4
@@ -57,5 +80,6 @@ jobs:
             ${{ runner.temp }}/bio-candidate/README.md
             ${{ runner.temp }}/bio-candidate/source_notices/
             ${{ runner.temp }}/bio-corpus/source_manifest.json
+            ${{ runner.temp }}/bio-corpus/source_notices/
           if-no-files-found: warn
           retention-days: 14

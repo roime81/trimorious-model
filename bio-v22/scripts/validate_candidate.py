@@ -16,6 +16,7 @@ def main():
     a=p.parse_args()
     if not re.fullmatch(r"[0-9a-f]{40}",a.revision):
         raise SystemExit("Require reviewed full SHA")
+    torch.set_num_threads(2)
     root=Path(snapshot_download(REPO,revision=a.revision,token=False,local_dir=a.folder))
     cfg=json.loads((root/"config.json").read_text())
     raw=Tokenizer.from_file(str(root/"tokenizer.json"))
@@ -23,7 +24,7 @@ def main():
     assert len(vocab)==32768 and sorted(vocab.values())==list(range(32768))
     tok=AutoTokenizer.from_pretrained(root,trust_remote_code=True,local_files_only=True)
     assert len(tok)==cfg["vocab_size"]==32768
-    model,loading=AutoModelForCausalLM.from_pretrained(root,trust_remote_code=True,local_files_only=True,output_loading_info=True)
+    model,loading=AutoModelForCausalLM.from_pretrained(root,trust_remote_code=True,local_files_only=True,torch_dtype=torch.bfloat16,output_loading_info=True)
     for k in ("missing_keys","unexpected_keys","mismatched_keys","error_msgs"):
         assert not loading.get(k), (k,loading.get(k))
     assert model.get_input_embeddings().weight.shape[0]==len(tok)

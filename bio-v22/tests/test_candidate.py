@@ -63,5 +63,5 @@ class IntegratedTests(unittest.TestCase):
                 self.assertFalse(info.get(key),info)
             fresh.eval()
             torch.testing.assert_close(self.m(x).logits,fresh(x).logits)
-            result=fresh.generate(x,attention_mask=torch.ones_like(x),max_new_tokens=2,do_sample=False)
+            result=fresh.generate(x,attention_mask=torch.ones_like(x),token_type_ids=torch.zeros_like(x),max_new_tokens=2,do_sample=False)
             self.assertGreater(result.shape[1],x.shape[1])

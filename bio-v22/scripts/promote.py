@@ -1,7 +1,7 @@
 """Promote a reviewed, already validated Bio candidate without executing its code.
 Run from trusted reviewed GitHub workflow only. No source deletion is implicit.
 """
-import argparse, os, re
+import argparse, os, re, json
 from pathlib import Path
 from huggingface_hub import HfApi, snapshot_download, CommitOperationAdd
 
@@ -38,6 +38,10 @@ def main():
     if any(n.endswith((".py",".json",".safetensors",".bin",".jinja",".txt")) for n in stale):
         raise SystemExit("Candidate omits existing model files; explicit migration required: "+str(stale))
     root=Path(snapshot_download(REPO,revision=a.candidate,token=token,local_dir=a.folder))
+    training=json.loads((root/'training_manifest.json').read_text())
+    evaluation=json.loads((root/'evaluation_results.json').read_text())
+    if not training.get('post_migration_optimizer_steps',0) or evaluation.get('status') in ('smoke_only','not_run'):
+        raise SystemExit('Migration-only checkpoint cannot be promoted to main: training and scientific evaluation required')
     ops=[CommitOperationAdd(path_in_repo=n,path_or_fileobj=str(root/n)) for n in sorted(names)]
     result=api.create_commit(REPO,operations=ops,revision="main",parent_commit=a.expected_main,commit_message="Promote reviewed TRIMORIOUS BIO v2.2 candidate "+a.candidate)
     print("Published:",result.oid)

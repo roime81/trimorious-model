@@ -34,6 +34,8 @@ def main():
     unchanged=sum(vocab.get(t)==i for t,i in old.items())
     a.out.mkdir(parents=True,exist_ok=True)
     fast=PreTrainedTokenizerFast(tokenizer_object=tok,unk_token="<unk>",pad_token="<pad>",bos_token="<bos>",eos_token="<eos>",model_max_length=2048)
+    fast.model_input_names=["input_ids","attention_mask"]
+    fast.init_kwargs["model_input_names"]=fast.model_input_names
     fast.save_pretrained(a.out)
     report={"vocab_size":len(fast),"old_vocab_size":len(old),"unchanged_old_ids":unchanged,
             "checkpoint_compatible":False,"note":"New tokenizer requires explicit embedding/LM-head migration or retraining; never overwrite the old checkpoint.","corpus":[{"name":f.name,"bytes":f.stat().st_size} for f in a.corpus],"roundtrip_probes":probes}

@@ -185,9 +185,11 @@ class TrimoriousBioForCausalLM(PreTrainedModel,GenerationMixin):
         return self.model.lm_head
     def set_output_embeddings(self,value):
         self.model.lm_head=value
-    def forward(self,input_ids=None,attention_mask=None,labels=None,use_cache=False,return_dict=True,**kwargs):
+    def forward(self,input_ids=None,attention_mask=None,labels=None,token_type_ids=None,use_cache=False,return_dict=True,**kwargs):
         if input_ids is None:
             raise ValueError("input_ids required")
+        if token_type_ids is not None and token_type_ids.any():
+            raise ValueError("Nonzero segment IDs are not supported")
         logits,stats=self.model(input_ids,attention_mask)
         loss=None
         if labels is not None:
