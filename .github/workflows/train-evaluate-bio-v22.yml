@@ -26,7 +26,7 @@ jobs:
       - run: PYTHONPATH=bio-v22 python -m unittest discover -s bio-v22/tests -v
       - run: python bio-v22/scripts/prepare_seed_corpus.py --out "$RUNNER_TEMP/bio-corpus"
       - name: Run measured scientific continuation and paired benchmark samples
-        run: python bio-v22/scripts/scientific_pilot.py --corpus "$RUNNER_TEMP/bio-corpus" --out "$RUNNER_TEMP/bio-pilot" --steps 32 --seq 128 --samples 12
+        run: python bio-v22/scripts/scientific_pilot.py --corpus "$RUNNER_TEMP/bio-corpus" --out "$RUNNER_TEMP/bio-pilot" --steps 32 --seq 128 --samples 12 --progress-dir "$RUNNER_TEMP/bio-progress" --budget-minutes 43
         env:
           HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
       - name: Fresh strict local reload and provenance
@@ -75,5 +75,6 @@ jobs:
             ${{ runner.temp }}/bio-pilot/*.json
             ${{ runner.temp }}/bio-pilot/README.md
             ${{ runner.temp }}/bio-corpus/source_manifest.json
+            ${{ runner.temp }}/bio-progress/
           if-no-files-found: warn
           retention-days: 14

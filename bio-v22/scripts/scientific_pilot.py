@@ -1,4 +1,4 @@
-"""Bounded CPU continuation experiment; NOT full scientific pretraining.
+"""Bounded continuation experiment; NOT full scientific pretraining.
 Only embeddings, LM head, RMSNorm and router weights are optimized; frozen blocks
 still participate in forward/backward. Data and benchmarks are disjoint by source.
 """
@@ -163,11 +163,26 @@ def main():
     p.add_argument("--seq",type=int,default=128)
     p.add_argument("--samples",type=int,default=12)
     p.add_argument("--device",default="cpu",choices=["cpu","cuda"])
+    p.add_argument("--progress-dir",type=Path)
+    p.add_argument("--budget-minutes",type=float,default=0,help="Abort early if measured runtime cannot fit; zero disables")
     a=p.parse_args()
+    if a.progress_dir:
+        a.progress_dir.mkdir(parents=True,exist_ok=True)
+    def progress(name,obj):
+        if a.progress_dir:
+            temp=a.progress_dir/(name+".tmp")
+            dump(temp,obj)
+            temp.replace(a.progress_dir/name)
     assert a.steps>=1 and 16<=a.seq<=512 and a.samples>=1
     torch.manual_seed(SEED);random.seed(SEED)
     torch.set_num_threads(4)
     device=torch.device(a.device)
+    if device.type=="cuda" and not torch.cuda.is_available():
+        raise RuntimeError("CUDA requested but no GPU is available")
+    # CPU BF16 backward took ~660 seconds/step on the hosted runner. Use
+    # native FP32 BLAS on CPU; GPU retains BF16 with FP32 optimizer masters.
+    compute_dtype=torch.float32 if device.type=="cpu" else torch.bfloat16
+    print("COMPUTE",{"device":str(device),"dtype":str(compute_dtype),"threads":torch.get_num_threads(),"mkldnn":torch.backends.mkldnn.is_available()},flush=True)
     start=time.monotonic()
     source=Path(snapshot_download(REPO,revision=START,token=False))
     manifest=read(source/"release_manifest.json")
@@ -178,45 +193,68 @@ def main():
         assert sha(source/f)==sha(local/f),"Pinned source differs from reviewed local code"
     tok=AutoTokenizer.from_pretrained(source,local_files_only=True)
     assert len(tok)==32768
-    model,info=TrimoriousBioForCausalLM.from_pretrained(source,local_files_only=True,torch_dtype=torch.bfloat16,output_loading_info=True)
+    model,info=TrimoriousBioForCausalLM.from_pretrained(source,local_files_only=True,torch_dtype=compute_dtype,output_loading_info=True)
     for key in ("missing_keys","unexpected_keys","mismatched_keys","error_msgs"):assert not info.get(key),info
     model.to(device)
     model.generation_config=GenerationConfig(pad_token_id=tok.pad_token_id,bos_token_id=tok.bos_token_id,eos_token_id=tok.eos_token_id,use_cache=False,do_sample=False)
     train,valid=chunks(a.corpus/"documents.jsonl",tok,a.steps,a.seq)
     items,meta=benchmark_items(a.samples)
     assert extract_number("42")==normalize_num("42") and extract_number("noise 42") is None
+    eval_start=time.monotonic()
     before=val_loss(model,valid,device)
     print("HELD OUT BEFORE",before,flush=True)
     baseline=evaluate(model,tok,items,device)
+    eval_seconds=time.monotonic()-eval_start
+    progress("baseline.json",{"start_revision":START,"validation_loss":before,"benchmarks":baseline,"sources":meta,"elapsed_s":eval_seconds,"compute_dtype":str(compute_dtype)})
+    print("BASELINE_SECONDS",eval_seconds,flush=True)
     selected=[]
     for name,param in model.named_parameters():
         optimize=name in ("model.embeddings.weight","model.lm_head.weight","model.final_ln.weight") or ".router." in name or name.endswith((".ln1.weight",".ln2.weight"))
         param.requires_grad_(optimize)
         if optimize:selected.append((name,param))
-    # Float32 optimizer master weights, explicit BF16 model updates.
-    masters=[torch.nn.Parameter(p.detach().float().clone()) for _,p in selected]
+    # Optimize native FP32 parameters directly on CPU (no redundant masters).
+    # GPU keeps explicit FP32 master weights for the BF16 parameters.
+    separate_masters=device.type=="cuda"
+    masters=[torch.nn.Parameter(p.detach().float().clone()) for _,p in selected] if separate_masters else [p for _,p in selected]
     opt=torch.optim.AdamW(masters,lr=2e-4,betas=(0.9,0.95),weight_decay=0.01,foreach=False)
     metrics=[]
     for step,(ids,provenance) in enumerate(train,1):
+        step_start=time.monotonic()
         model.train();opt.zero_grad(set_to_none=True);model.zero_grad(set_to_none=True)
         loss,stats=loss_for(model,ids,device)
         assert torch.isfinite(loss)
         loss.backward()
-        for (_,param),master in zip(selected,masters):
-            if param.grad is not None:
-                master.grad=param.grad.detach().float()
+        if separate_masters:
+            for (_,param),master in zip(selected,masters):
+                if param.grad is not None:
+                    master.grad=param.grad.detach().float()
         norm=torch.nn.utils.clip_grad_norm_(masters,1.0,error_if_nonfinite=True)
         opt.step()
         with torch.no_grad():
-            for (_,param),master in zip(selected,masters):param.copy_(master.to(param.dtype))
+            if separate_masters:
+                for (_,param),master in zip(selected,masters):param.copy_(master.to(param.dtype))
             model.model.advance(stats[0],stats[1])
         row={"step":step,"loss":float(loss.detach()),"grad_norm":float(norm),"targets":a.seq,"mean_router_entropy":float(stats[2].mean()/a.seq),"expert_assignments":stats[0].sum(0).tolist(),"elapsed_s":round(time.monotonic()-start,2)}
+        row["step_seconds"]=round(time.monotonic()-step_start,2)
         metrics.append(row);print("TRAIN",json.dumps(row),flush=True)
+        progress("training_progress.json",{"status":"partial_not_checkpointed","steps_completed":step,"target_steps":a.steps,"training_targets":sum(m["targets"] for m in metrics),"metrics":metrics,"compute_dtype":str(compute_dtype)})
+        if a.budget_minutes and step<a.steps:
+            mean_step=sum(m["step_seconds"] for m in metrics)/len(metrics)
+            projected=time.monotonic()-start+mean_step*(a.steps-step)+eval_seconds+60
+            print("RUNTIME_PROJECTION",{"projected_seconds":round(projected,1),"budget_seconds":a.budget_minutes*60},flush=True)
+            if projected>a.budget_minutes*60:
+                raise RuntimeError("Measured compute budget insufficient for the complete paired pilot. Use CUDA with the same script; no partial checkpoint will be published.")
     del opt,masters
     model.zero_grad(set_to_none=True)
+    # Evaluate CPU weights after rounding to the intended BF16 export precision,
+    # while retaining FP32 computation. The trail buffer stays FP32.
+    if device.type=="cpu":
+        with torch.no_grad():
+            for _,param in selected: param.copy_(param.to(torch.bfloat16).float())
     after=val_loss(model,valid,device)
     print("HELD OUT AFTER",after,flush=True)
     final=evaluate(model,tok,items,device)
+    progress("post_training_evaluation.json",{"validation_loss":after,"benchmarks":final,"steps":len(metrics)})
     assert math.isfinite(before) and math.isfinite(after)
     trainable=sum(p.numel() for _,p in selected)
     improvement=after<before
@@ -225,12 +263,16 @@ def main():
     # Small-sample release gate: learning improvement and no aggregate regression.
     # No claim of scientific competence or statistically meaningful superiority.
     eligible=improvement and after_correct>=before_correct and all(v["n"]==a.samples for v in final.values())
-    report={"status":"bounded_scientific_continuation_pilot","start_revision":START,"optimizer":"AdamW FP32 master weights","learning_rate":2e-4,"post_migration_optimizer_steps":len(metrics),"post_migration_training_tokens":sum(r["targets"] for r in metrics),"sequence_targets":a.seq,"trainable_parameters":trainable,"total_parameters":sum(p.numel() for p in model.parameters()),"trainable_names":[n for n,_ in selected],"frozen_backbone":True,"validation_loss_before":before,"validation_loss_after":after,"validation_perplexity_before":math.exp(before),"validation_perplexity_after":math.exp(after),"validation_targets":len(valid)*a.seq,"train_documents":[m for _,m in train],"validation_documents":[m for _,m in valid],"metrics":metrics,"corpus_manifest_sha256":sha(a.corpus/"source_manifest.json"),"limitations":"Document holdout for model training, but tokenizer saw this corpus. Small pilot, scientific software documentation only. Inherited checkpoint training provenance unverified."}
+    report={"status":"bounded_scientific_continuation_pilot","start_revision":START,"optimizer":"AdamW FP32 master weights" if separate_masters else "AdamW native FP32 parameters","compute_dtype":str(compute_dtype),"export_dtype":"bfloat16","learning_rate":2e-4,"post_migration_optimizer_steps":len(metrics),"post_migration_training_tokens":sum(r["targets"] for r in metrics),"sequence_targets":a.seq,"trainable_parameters":trainable,"total_parameters":sum(p.numel() for p in model.parameters()),"trainable_names":[n for n,_ in selected],"frozen_backbone":True,"validation_loss_before":before,"validation_loss_after":after,"validation_perplexity_before":math.exp(before),"validation_perplexity_after":math.exp(after),"validation_targets":len(valid)*a.seq,"train_documents":[m for _,m in train],"validation_documents":[m for _,m in valid],"metrics":metrics,"corpus_manifest_sha256":sha(a.corpus/"source_manifest.json"),"limitations":"Document holdout for model training, but tokenizer saw this corpus. Small pilot, scientific software documentation only. Inherited checkpoint training provenance unverified."}
     evaluation={"status":"sampled_scientific_benchmarks","samples_per_benchmark":a.samples,"seed":SEED,"protocol":"Zero-shot summed conditional log-likelihood of answer label for PubMedQA and GPQA; greedy max 8 new tokens and strict numeric extraction for GSM8K. Not official full benchmark protocols.","sources":meta,"before":baseline,"after":final,"aggregate_correct_before":before_correct,"aggregate_correct_after":after_correct,"limitations":"Small samples; no significance or Galactica comparison claimed. No benchmark examples used for training. Inherited training contamination unknown."}
     a.out.mkdir(parents=True,exist_ok=False)
     for name in manifest["files"]:
         if name.endswith(".safetensors") or name in ("config.json","generation_config.json","README.md","training_manifest.json","evaluation_results.json"):continue
         target=a.out/name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source/name,target)
+    # Keep FP32 C2 trail state; save weights as BF16 for the same release format.
+    trails=model.model.trails.detach().float().clone()
+    model.to(torch.bfloat16)
+    model.model.trails=trails
     model.save_pretrained(a.out,safe_serialization=True,max_shard_size="5GB")
     tok.save_pretrained(a.out)
     dump(a.out/"training_manifest.json",report)
@@ -241,7 +283,7 @@ def main():
     table="\n".join(f"| {k} | {baseline[k]['correct']}/{baseline[k]['n']} | {v['correct']}/{v['n']} |" for k,v in final.items())
     card="---"+header+"---\n\n# TRIMORIOUS BIO v2.2 — scientific continuation pilot\n\n**Research checkpoint only. Not a production scientific or clinical assistant. Version remains 2.2.**\n\n"
     card+=f"Architecture: 1.229B total parameters, 32,768 byte-level BPE tokens, 16 Q / 4 KV heads, 18 layers, RMSNorm, RoPE and Top-2 SwiGLU C2. BF16 weights, 2,048 configured context, no KV cache. Starting checkpoint: {START}. The token embeddings/head and C2 state were newly initialized in the preceding migration.\n\n"
-    card+=f"Post-migration pilot: {len(metrics)} optimizer steps, {report['post_migration_training_tokens']:,} target tokens, {trainable:,} trainable parameters; frozen expert/attention backbone. Seven scientific software documentation sources, pinned and documented. Held-out loss {before:.4f} → {after:.4f} on {report['validation_targets']:,} targets. The tokenizer was previously trained on these documents. This is not large-scale pretraining.\n\n"
+    card+=f"Post-migration pilot: {len(metrics)} optimizer steps, {report['post_migration_training_tokens']:,} target tokens, {trainable:,} trainable parameters; frozen expert/attention backbone. Compute precision {compute_dtype}, BF16 export. Seven scientific software documentation sources, pinned and documented. Held-out loss {before:.4f} → {after:.4f} on {report['validation_targets']:,} targets. The tokenizer was previously trained on these documents. This is not large-scale pretraining.\n\n"
     card+="## Sampled benchmark results\n\n| Benchmark | Before | After |\n|---|---:|---:|\n"+table+"\n\n"
     card+="These are small deterministic samples, not full official benchmark scores. PubMedQA/GPQA score answer-label likelihood; GSM8K uses greedy numeric generation. No claim of scientific competence or superiority to Galactica. See evaluation_results.json for source hashes, protocol, predictions and invalid outputs; training_manifest.json for measured learning and provenance.\n\n"
     card+="## Loading\n\nReview the custom modeling code and pin the exact published commit before enabling trust_remote_code.\n\n```python\nfrom transformers import AutoTokenizer, AutoModelForCausalLM\nrepo = 'roime81/trimorious-22-bio-TRIMORIOUS_BIO_v2.2'\ntok = AutoTokenizer.from_pretrained(repo)\nmodel = AutoModelForCausalLM.from_pretrained(repo, trust_remote_code=True)\n```\n\n"
