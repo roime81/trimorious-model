@@ -25,7 +25,7 @@ def main():
     a.out.mkdir(parents=True,exist_ok=True)
     notices=a.out/"source_notices";notices.mkdir(exist_ok=True)
     inventory=[];seen=set()
-    with tempfile.TemporaryDirectory() as td, (a.out/"train.txt").open("w",encoding="utf-8") as out:
+    with tempfile.TemporaryDirectory() as td, (a.out/"train.txt").open("w",encoding="utf-8") as out, (a.out/"documents.jsonl").open("w",encoding="utf-8") as docs:
         for repo,lic,doc,kind in SOURCES:
             dest=Path(td)/repo.replace("/","_")
             git("clone","--quiet","--depth","1","--filter=blob:none","--sparse","https://github.com/"+repo+".git",str(dest))
@@ -57,6 +57,7 @@ def main():
                 if chars+len(raw)>8_000_000:continue
                 seen.add(normalized)
                 out.write(raw+"\n\n")
+                docs.write(json.dumps({"source":repo,"revision":sha,"path":relative,"sha256":digest,"text":raw},ensure_ascii=False)+"\n")
                 chars+=len(raw)
                 records.append({"path":relative,"text_sha256":digest,"characters":len(raw)})
             if not records:raise SystemExit("No eligible docs: "+repo)

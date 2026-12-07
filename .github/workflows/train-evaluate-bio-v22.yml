@@ -1,0 +1,79 @@
+name: Train and evaluate Bio v2.2 scientific pilot
+on:
+  push:
+    branches: [feature/bio-v22-foundation]
+    paths: ['.github/workflows/train-evaluate-bio-v22.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bio-v22-scientific-pilot
+  cancel-in-progress: false
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install huggingface_hub==0.34.4 tokenizers==0.21.4 safetensors==0.5.3 transformers==4.51.3 requests==2.32.5
+      - run: PYTHONPATH=bio-v22 python -m unittest discover -s bio-v22/tests -v
+      - run: python bio-v22/scripts/prepare_seed_corpus.py --out "$RUNNER_TEMP/bio-corpus"
+      - name: Run measured scientific continuation and paired benchmark samples
+        run: python bio-v22/scripts/scientific_pilot.py --corpus "$RUNNER_TEMP/bio-corpus" --out "$RUNNER_TEMP/bio-pilot" --steps 32 --seq 128 --samples 12
+        env:
+          HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      - name: Fresh strict local reload and provenance
+        run: |
+          python - <<'PY'
+          import os,json,hashlib,torch
+          from pathlib import Path
+          from transformers import AutoTokenizer,AutoModelForCausalLM
+          torch.set_num_threads(4)
+          root=Path(os.environ["RUNNER_TEMP"])/"bio-pilot"
+          tok=AutoTokenizer.from_pretrained(root,local_files_only=True)
+          model,info=AutoModelForCausalLM.from_pretrained(root,trust_remote_code=True,local_files_only=True,torch_dtype=torch.bfloat16,output_loading_info=True)
+          assert all(not info.get(k) for k in ("missing_keys","unexpected_keys","mismatched_keys","error_msgs")),info
+          assert len(tok)==model.config.vocab_size==32768
+          assert model.model.layers[0].attn.k_proj.weight.shape==(512,2048)
+          x=tok("Scientific research:",return_tensors="pt")
+          with torch.inference_mode():y=model.generate(**x,max_new_tokens=2,do_sample=False)
+          assert y.shape[1]>x["input_ids"].shape[1] and y.max()<len(tok)
+          path=root/"pilot_native_reload.json"
+          path.write_text(json.dumps({"passed":True,"vocab":len(tok),"strict_load":True,"generation":True},indent=2))
+          manifest=root/"release_manifest.json"
+          obj=json.loads(manifest.read_text());obj["files"][path.name]=hashlib.sha256(path.read_bytes()).hexdigest()
+          manifest.write_text(json.dumps(obj,indent=2))
+          PY
+      - name: Stage trained v2.2 research pilot
+        id: stage
+        run: python bio-v22/scripts/publish_pilot.py --mode stage --folder "$RUNNER_TEMP/bio-pilot"
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      - name: Fresh public remote validation
+        run: python bio-v22/scripts/validate_candidate.py --revision "$CANDIDATE" --folder "$RUNNER_TEMP/bio-pilot-remote"
+        env:
+          CANDIDATE: ${{ steps.stage.outputs.sha }}
+          HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      - name: Promote to main if measured research release gate passes
+        run: python bio-v22/scripts/publish_pilot.py --mode promote --revision "$CANDIDATE" --folder "$RUNNER_TEMP/bio-pilot-remote"
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          CANDIDATE: ${{ steps.stage.outputs.sha }}
+      - name: Retain measured training and evaluation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bio-v22-scientific-pilot-evidence
+          path: |
+            ${{ runner.temp }}/bio-pilot/*.json
+            ${{ runner.temp }}/bio-pilot/README.md
+            ${{ runner.temp }}/bio-corpus/source_manifest.json
+          if-no-files-found: warn
+          retention-days: 14

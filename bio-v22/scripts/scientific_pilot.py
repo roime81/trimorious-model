@@ -1,0 +1,239 @@
+"""Bounded CPU continuation experiment; NOT full scientific pretraining.
+Only embeddings, LM head, RMSNorm and router weights are optimized; frozen blocks
+still participate in forward/backward. Data and benchmarks are disjoint by source.
+"""
+import argparse,csv,hashlib,io,json,math,os,random,re,shutil,sys,time
+from pathlib import Path
+import requests,torch
+from torch.nn import functional as F
+from transformers import AutoTokenizer,GenerationConfig
+from huggingface_hub import snapshot_download
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from candidate.configuration_trimorious import TrimoriousBioConfig
+from candidate.modeling_trimorious import TrimoriousBioForCausalLM
+
+REPO="roime81/trimorious-22-bio-TRIMORIOUS_BIO_v2.2"
+START="676e22128634cc795d12bc6fa8f6e3acd8525e2d"
+SEED=20261207
+PUB="https://raw.githubusercontent.com/pubmedqa/pubmedqa/1cbae8e92f72f20c8d3747cbb3bf5bc53554d997/data/"
+GSM="https://raw.githubusercontent.com/openai/grade-school-math/3101c7d5072418e28b9008a6636bde82a006892c/grade_school_math/data/test.jsonl"
+GPQA="https://openaipublic.blob.core.windows.net/simple-evals/gpqa_diamond.csv"
+def sha(p):
+    h=hashlib.sha256()
+    with open(p,"rb") as f:
+        for b in iter(lambda:f.read(8<<20),b""):h.update(b)
+    return h.hexdigest()
+def dump(p,obj):
+    p.write_text(json.dumps(obj,ensure_ascii=False,indent=2,allow_nan=False),encoding="utf-8")
+def read(p):return json.loads(p.read_text(encoding="utf-8"))
+def download(url):
+    r=requests.get(url,timeout=90)
+    r.raise_for_status()
+    return r.content,hashlib.sha256(r.content).hexdigest()
+def normalize_num(s):
+    from decimal import Decimal,InvalidOperation
+    s=s.strip().replace(",","").replace("$","")
+    try:return str(Decimal(s).normalize()) if Decimal(s).is_finite() else None
+    except InvalidOperation:return None
+def extract_number(text):
+    # Only a standalone numeric answer is accepted, not a random last number.
+    match=re.fullmatch(r"\s*(?:Answer:\s*)?\$?([+-]?(?:\d[\d,]*)(?:\.\d+)?)\s*\.?\s*",text,re.I)
+    return normalize_num(match.group(1)) if match else None
+def benchmark_items(n):
+    rng=random.Random(SEED)
+    raw,ph=download(PUB+"ori_pqal.json");truth,th=download(PUB+"test_ground_truth.json")
+    pqa=json.loads(raw);answers=json.loads(truth)
+    keys=sorted(set(pqa)&set(answers))
+    assert len(keys)>=n
+    pub=[]
+    for key in rng.sample(keys,n):
+        r=pqa[key];gold=answers[key].lower()
+        choices=["yes","no","maybe"];assert gold in choices
+        prompt="Research abstract:\n"+"\n".join(r["CONTEXTS"])+"\nQuestion: "+r["QUESTION"]+"\nAnswer yes, no, or maybe.\nAnswer:"
+        pub.append({"id":key,"prompt":prompt,"choices":choices,"gold":gold})
+    raw,gh=download(GPQA);rows=list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))));assert len(rows)>=n
+    gp_total=len(rows)
+    gp=[]
+    for i in rng.sample(range(len(rows)),n):
+        r=rows[i];choices=[r["Correct Answer"]]+[r["Incorrect Answer "+str(j)] for j in (1,2,3)]
+        assert len(set(choices))==4
+        correct=choices[0];rng.shuffle(choices)
+        labels=list("ABCD")
+        prompt="Question: "+r["Question"]+"\n"+"\n".join(k+". "+v for k,v in zip(labels,choices))+"\nAnswer with A, B, C, or D.\nAnswer:"
+        gp.append({"id":r.get("Record ID") or str(i),"prompt":prompt,"choices":labels,"gold":labels[choices.index(correct)]})
+    raw,mh=download(GSM);rows=[json.loads(line) for line in raw.splitlines() if line]
+    math_items=[]
+    for i in rng.sample(range(len(rows)),n):
+        r=rows[i];gold=normalize_num(r["answer"].split("####")[-1]);assert gold is not None
+        math_items.append({"id":str(i),"prompt":"Question: "+r["question"]+"\nGive only the final number.\nAnswer:","gold":gold})
+    meta={"PubMedQA":{"source":PUB,"split":"official test IDs","data_sha256":ph,"test_ids_sha256":th,"total_available":len(keys),"random_choice_accuracy":1/3},"GPQA Diamond":{"source":GPQA,"split":"Diamond","data_sha256":gh,"total_available":gp_total,"random_choice_accuracy":0.25},"GSM8K":{"source":GSM,"split":"test","data_sha256":mh,"total_available":len(rows)}}
+    return {"PubMedQA":pub,"GPQA Diamond":gp,"GSM8K":math_items},meta
+def encode(tok,text):
+    return tok.encode(text,add_special_tokens=False)
+def score_options(model,tok,item,device):
+    ids=encode(tok,item["prompt"])
+    assert len(ids)>0 and len(ids)<model.config.max_position_embeddings-16
+    prefix=torch.tensor([ids],device=device)
+    scores={}
+    for label in item["choices"]:
+        suffix=encode(tok," "+label)
+        assert suffix
+        allids=torch.tensor([ids+suffix],device=device)
+        logits=model(allids).logits[0,len(ids)-1:len(ids)+len(suffix)-1].float()
+        targets=torch.tensor(suffix,device=device)
+        scores[label]=float(F.log_softmax(logits,-1).gather(1,targets[:,None]).sum().item())
+    assert all(math.isfinite(v) for v in scores.values())
+    return max(scores,key=scores.get),scores
+def evaluate(model,tok,items,device):
+    model.eval();results={}
+    with torch.inference_mode():
+        for name,examples in items.items():
+            records=[]
+            for item in examples:
+                if "choices" in item:
+                    pred,scores=score_options(model,tok,item,device)
+                    record={"id":item["id"],"gold":item["gold"],"prediction":pred,"scores":scores}
+                else:
+                    ids=encode(tok,item["prompt"])
+                    x=torch.tensor([ids],device=device)
+                    out=model.generate(x,attention_mask=torch.ones_like(x),max_new_tokens=8,do_sample=False,use_cache=False)
+                    raw=tok.decode(out[0,len(ids):],skip_special_tokens=True)
+                    pred=extract_number(raw)
+                    record={"id":item["id"],"gold":item["gold"],"prediction":pred,"generated_text":raw}
+                record["correct"]=pred==item["gold"]
+                records.append(record)
+            results[name]={"n":len(records),"correct":sum(r["correct"] for r in records),"accuracy":sum(r["correct"] for r in records)/len(records),"invalid":sum(r["prediction"] is None for r in records),"predictions":records}
+            print("BENCHMARK",name,{k:v for k,v in results[name].items() if k!="predictions"},flush=True)
+    return results
+def chunks(docs,tok,steps,seq):
+    buckets={}
+    for line in docs.open(encoding="utf-8"):
+        d=json.loads(line)
+        split="validation" if int(d["sha256"][:8],16)%10==0 else "train"
+        buckets.setdefault((split,d["source"]),[]).append(d)
+    sources=sorted({k[1] for k in buckets})
+    rng=random.Random(SEED)
+    used=set()
+    def pick(split,count):
+        output=[]
+        for i in range(count):
+            src=sources[i%len(sources)]
+            pool=buckets[(split,src)]
+            for _ in range(len(pool)*2):
+                d=rng.choice(pool)
+                if d["sha256"] in used:continue
+                ids=encode(tok,d["text"])
+                if len(ids)<seq+1:continue
+                offset=rng.randrange(len(ids)-seq)
+                used.add(d["sha256"])
+                output.append((ids[offset:offset+seq+1],{"source":src,"path":d["path"],"document_sha256":d["sha256"],"token_offset":offset}))
+                break
+            else:raise RuntimeError("No eligible unique document for "+src)
+        return output
+    return pick("train",steps),pick("validation",len(sources)*2)
+def loss_for(model,ids,device):
+    x=torch.tensor([ids[:-1]],device=device)
+    y=torch.tensor(ids[1:],device=device)
+    logits,stats=model.model(x)
+    loss=F.cross_entropy(logits[0].float(),y)
+    return loss,stats
+def val_loss(model,items,device):
+    model.eval()
+    with torch.inference_mode():
+        values=[float(loss_for(model,x,device)[0]) for x,_ in items]
+    return sum(values)/len(values)
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--corpus",type=Path,required=True)
+    p.add_argument("--out",type=Path,required=True)
+    p.add_argument("--steps",type=int,default=32)
+    p.add_argument("--seq",type=int,default=128)
+    p.add_argument("--samples",type=int,default=12)
+    p.add_argument("--device",default="cpu",choices=["cpu","cuda"])
+    a=p.parse_args()
+    assert a.steps>=1 and 16<=a.seq<=512 and a.samples>=1
+    torch.manual_seed(SEED);random.seed(SEED)
+    torch.set_num_threads(4)
+    device=torch.device(a.device)
+    start=time.monotonic()
+    source=Path(snapshot_download(REPO,revision=START,token=False))
+    manifest=read(source/"release_manifest.json")
+    assert manifest["version"]=="2.2"
+    assert all(sha(source/name)==digest for name,digest in manifest["files"].items())
+    local=Path(__file__).resolve().parents[1]/"candidate"
+    for f in ("configuration_trimorious.py","modeling_trimorious.py"):
+        assert sha(source/f)==sha(local/f),"Pinned source differs from reviewed local code"
+    tok=AutoTokenizer.from_pretrained(source,local_files_only=True)
+    assert len(tok)==32768
+    model,info=TrimoriousBioForCausalLM.from_pretrained(source,local_files_only=True,torch_dtype=torch.bfloat16,output_loading_info=True)
+    for key in ("missing_keys","unexpected_keys","mismatched_keys","error_msgs"):assert not info.get(key),info
+    model.to(device)
+    model.generation_config=GenerationConfig(pad_token_id=tok.pad_token_id,bos_token_id=tok.bos_token_id,eos_token_id=tok.eos_token_id,use_cache=False,do_sample=False)
+    train,valid=chunks(a.corpus/"documents.jsonl",tok,a.steps,a.seq)
+    items,meta=benchmark_items(a.samples)
+    assert extract_number("42")==normalize_num("42") and extract_number("noise 42") is None
+    before=val_loss(model,valid,device)
+    print("HELD OUT BEFORE",before,flush=True)
+    baseline=evaluate(model,tok,items,device)
+    selected=[]
+    for name,param in model.named_parameters():
+        optimize=name in ("model.embeddings.weight","model.lm_head.weight","model.final_ln.weight") or ".router." in name or name.endswith((".ln1.weight",".ln2.weight"))
+        param.requires_grad_(optimize)
+        if optimize:selected.append((name,param))
+    # Float32 optimizer master weights, explicit BF16 model updates.
+    masters=[torch.nn.Parameter(p.detach().float().clone()) for _,p in selected]
+    opt=torch.optim.AdamW(masters,lr=2e-4,betas=(0.9,0.95),weight_decay=0.01,foreach=False)
+    metrics=[]
+    for step,(ids,provenance) in enumerate(train,1):
+        model.train();opt.zero_grad(set_to_none=True);model.zero_grad(set_to_none=True)
+        loss,stats=loss_for(model,ids,device)
+        assert torch.isfinite(loss)
+        loss.backward()
+        for (_,param),master in zip(selected,masters):
+            if param.grad is not None:
+                master.grad=param.grad.detach().float()
+        norm=torch.nn.utils.clip_grad_norm_(masters,1.0,error_if_nonfinite=True)
+        opt.step()
+        with torch.no_grad():
+            for (_,param),master in zip(selected,masters):param.copy_(master.to(param.dtype))
+            model.model.advance(stats[0],stats[1])
+        row={"step":step,"loss":float(loss.detach()),"grad_norm":float(norm),"targets":a.seq,"mean_router_entropy":float(stats[2].mean()/a.seq),"expert_assignments":stats[0].sum(0).tolist(),"elapsed_s":round(time.monotonic()-start,2)}
+        metrics.append(row);print("TRAIN",json.dumps(row),flush=True)
+    del opt,masters
+    model.zero_grad(set_to_none=True)
+    after=val_loss(model,valid,device)
+    print("HELD OUT AFTER",after,flush=True)
+    final=evaluate(model,tok,items,device)
+    assert math.isfinite(before) and math.isfinite(after)
+    trainable=sum(p.numel() for _,p in selected)
+    improvement=after<before
+    before_correct=sum(v["correct"] for v in baseline.values())
+    after_correct=sum(v["correct"] for v in final.values())
+    # Small-sample release gate: learning improvement and no aggregate regression.
+    # No claim of scientific competence or statistically meaningful superiority.
+    eligible=improvement and after_correct>=before_correct and all(v["n"]==a.samples for v in final.values())
+    report={"status":"bounded_scientific_continuation_pilot","start_revision":START,"optimizer":"AdamW FP32 master weights","learning_rate":2e-4,"post_migration_optimizer_steps":len(metrics),"post_migration_training_tokens":sum(r["targets"] for r in metrics),"sequence_targets":a.seq,"trainable_parameters":trainable,"total_parameters":sum(p.numel() for p in model.parameters()),"trainable_names":[n for n,_ in selected],"frozen_backbone":True,"validation_loss_before":before,"validation_loss_after":after,"validation_perplexity_before":math.exp(before),"validation_perplexity_after":math.exp(after),"validation_targets":len(valid)*a.seq,"train_documents":[m for _,m in train],"validation_documents":[m for _,m in valid],"metrics":metrics,"corpus_manifest_sha256":sha(a.corpus/"source_manifest.json"),"limitations":"Document holdout for model training, but tokenizer saw this corpus. Small pilot, scientific software documentation only. Inherited checkpoint training provenance unverified."}
+    evaluation={"status":"sampled_scientific_benchmarks","samples_per_benchmark":a.samples,"seed":SEED,"protocol":"Zero-shot summed conditional log-likelihood of answer label for PubMedQA and GPQA; greedy max 8 new tokens and strict numeric extraction for GSM8K. Not official full benchmark protocols.","sources":meta,"before":baseline,"after":final,"aggregate_correct_before":before_correct,"aggregate_correct_after":after_correct,"limitations":"Small samples; no significance or Galactica comparison claimed. No benchmark examples used for training. Inherited training contamination unknown."}
+    a.out.mkdir(parents=True,exist_ok=False)
+    for name in manifest["files"]:
+        if name.endswith(".safetensors") or name in ("config.json","generation_config.json","README.md","training_manifest.json","evaluation_results.json"):continue
+        target=a.out/name;target.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source/name,target)
+    model.save_pretrained(a.out,safe_serialization=True,max_shard_size="5GB")
+    tok.save_pretrained(a.out)
+    dump(a.out/"training_manifest.json",report)
+    dump(a.out/"evaluation_results.json",evaluation)
+    dump(a.out/"pilot_release_gate.json",{"eligible_for_research_main":eligible,"heldout_loss_improved":improvement,"aggregate_benchmark_nonregression":after_correct>=before_correct,"full_pretraining":False,"scientific_competence_established":False})
+    card=(source/"README.md").read_text()
+    header=card.split("---",2)[1]
+    table="\n".join(f"| {k} | {baseline[k]['correct']}/{baseline[k]['n']} | {v['correct']}/{v['n']} |" for k,v in final.items())
+    card="---"+header+"---\n\n# TRIMORIOUS BIO v2.2 — scientific continuation pilot\n\n**Research checkpoint only. Not a production scientific or clinical assistant. Version remains 2.2.**\n\n"
+    card+=f"Architecture: 1.229B total parameters, 32,768 byte-level BPE tokens, 16 Q / 4 KV heads, 18 layers, RMSNorm, RoPE and Top-2 SwiGLU C2. BF16 weights, 2,048 configured context, no KV cache. Starting checkpoint: {START}. The token embeddings/head and C2 state were newly initialized in the preceding migration.\n\n"
+    card+=f"Post-migration pilot: {len(metrics)} optimizer steps, {report['post_migration_training_tokens']:,} target tokens, {trainable:,} trainable parameters; frozen expert/attention backbone. Seven scientific software documentation sources, pinned and documented. Held-out loss {before:.4f} → {after:.4f} on {report['validation_targets']:,} targets. The tokenizer was previously trained on these documents. This is not large-scale pretraining.\n\n"
+    card+="## Sampled benchmark results\n\n| Benchmark | Before | After |\n|---|---:|---:|\n"+table+"\n\n"
+    card+="These are small deterministic samples, not full official benchmark scores. PubMedQA/GPQA score answer-label likelihood; GSM8K uses greedy numeric generation. No claim of scientific competence or superiority to Galactica. See evaluation_results.json for source hashes, protocol, predictions and invalid outputs; training_manifest.json for measured learning and provenance.\n\n"
+    card+="## Loading\n\nReview the custom modeling code and pin the exact published commit before enabling trust_remote_code.\n\n```python\nfrom transformers import AutoTokenizer, AutoModelForCausalLM\nrepo = 'roime81/trimorious-22-bio-TRIMORIOUS_BIO_v2.2'\ntok = AutoTokenizer.from_pretrained(repo)\nmodel = AutoModelForCausalLM.from_pretrained(repo, trust_remote_code=True)\n```\n\n"
+    card+="## Limitations\n\nInsufficient training for dependable research or clinical use. Inherited data and weight provenance remain unverified. Further multidisciplinary pretraining, scientific benchmarks, independent validation and safety evaluation are required. Source notices are retained. No blanket commercial rights guarantee.\n"
+    (a.out/"README.md").write_text(card,encoding="utf-8")
+    dump(a.out/"release_manifest.json",{"model":REPO,"version":"2.2","status":"scientific_pilot","parent_candidate":START,"github_commit":os.environ.get("GITHUB_SHA"),"files":{str(f.relative_to(a.out)):sha(f) for f in sorted(a.out.rglob("*")) if f.is_file()}})
+    print("PILOT_RESULT",json.dumps({"steps":len(metrics),"tokens":report["post_migration_training_tokens"],"trainable_parameters":trainable,"validation_before":before,"validation_after":after,"benchmark_before":before_correct,"benchmark_after":after_correct,"eligible":eligible}),flush=True)
+if __name__=="__main__":main()
