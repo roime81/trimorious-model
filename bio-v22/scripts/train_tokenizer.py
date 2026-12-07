@@ -16,7 +16,7 @@ def main():
         raise SystemExit("Refusing to overwrite existing output")
     if not all(f.is_file() for f in a.corpus):
         raise SystemExit("Corpus inputs must be reviewed UTF-8 text files")
-    special=["<pad>","<unk>","<bos>","<eos>"]
+    special=["<pad>","<bos>","<eos>","<unk>"]
     tok=Tokenizer(models.BPE(unk_token="<unk>"))
     tok.pre_tokenizer=pre_tokenizers.ByteLevel(add_prefix_space=False)
     tok.decoder=decoders.ByteLevel()
@@ -33,7 +33,7 @@ def main():
     old=Tokenizer.from_file(str(a.old_tokenizer)).get_vocab() if a.old_tokenizer else {}
     unchanged=sum(vocab.get(t)==i for t,i in old.items())
     a.out.mkdir(parents=True,exist_ok=True)
-    fast=PreTrainedTokenizerFast(tokenizer_object=tok,unk_token="<unk>",pad_token="<pad>",bos_token="<bos>",eos_token="<eos>")
+    fast=PreTrainedTokenizerFast(tokenizer_object=tok,unk_token="<unk>",pad_token="<pad>",bos_token="<bos>",eos_token="<eos>",model_max_length=2048)
     fast.save_pretrained(a.out)
     report={"vocab_size":len(fast),"old_vocab_size":len(old),"unchanged_old_ids":unchanged,
             "checkpoint_compatible":False,"note":"New tokenizer requires explicit embedding/LM-head migration or retraining; never overwrite the old checkpoint.","corpus":[{"name":f.name,"bytes":f.stat().st_size} for f in a.corpus],"roundtrip_probes":probes}

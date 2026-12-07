@@ -1,0 +1,61 @@
+name: Build Bio v2.2 migration candidate
+on:
+  push:
+    branches: [feature/bio-v22-foundation]
+    paths: ['.github/workflows/build-bio-v22-candidate.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install huggingface_hub==0.34.4 tokenizers==0.21.4 safetensors==0.5.3 transformers==4.51.3
+      - run: PYTHONPATH=bio-v22 python -m unittest discover -s bio-v22/tests -v
+      - run: python bio-v22/scripts/prepare_seed_corpus.py --out "$RUNNER_TEMP/bio-corpus"
+      - run: python bio-v22/scripts/train_tokenizer.py --corpus "$RUNNER_TEMP/bio-corpus/train.txt" --old-tokenizer bio-v22/baseline/snapshot/tokenizer.json --out "$RUNNER_TEMP/bio-tokenizer"
+      - run: python bio-v22/scripts/migrate_candidate.py --tokenizer "$RUNNER_TEMP/bio-tokenizer" --source-manifest "$RUNNER_TEMP/bio-corpus/source_manifest.json" --notices "$RUNNER_TEMP/bio-corpus/source_notices" --out "$RUNNER_TEMP/bio-candidate"
+        env:
+          HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      - name: Strict native reload of migrated checkpoint in fresh process
+        run: |
+          python - <<'PY'
+          import os, torch
+          from transformers import AutoTokenizer,AutoModelForCausalLM
+          root=os.path.join(os.environ["RUNNER_TEMP"],"bio-candidate")
+          tok=AutoTokenizer.from_pretrained(root,local_files_only=True)
+          model,info=AutoModelForCausalLM.from_pretrained(root,trust_remote_code=True,local_files_only=True,torch_dtype=torch.bfloat16,output_loading_info=True)
+          for key in ("missing_keys","unexpected_keys","mismatched_keys","error_msgs"):
+              assert not info.get(key),info
+          assert len(tok)==model.get_input_embeddings().weight.shape[0]==model.get_output_embeddings().weight.shape[0]==32768
+          assert model.model.layers[0].attn.k_proj.weight.shape==(512,2048)
+          assert model.config.num_experts_per_tok==2
+          x=tok("Test scientific notation: x² + y²",return_tensors="pt")
+          with torch.inference_mode():
+              y=model.generate(**x,max_new_tokens=2,do_sample=False)
+          assert y.shape[1]>x["input_ids"].shape[1] and y.max()<len(tok)
+          print("Strict remote-code-compatible native reload and generation passed.")
+          PY
+      - name: Retain tokenizer, source and audit evidence (weights excluded)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bio-v22-candidate-evidence
+          path: |
+            ${{ runner.temp }}/bio-tokenizer/
+            ${{ runner.temp }}/bio-candidate/*.json
+            ${{ runner.temp }}/bio-candidate/*.py
+            ${{ runner.temp }}/bio-candidate/README.md
+            ${{ runner.temp }}/bio-candidate/source_notices/
+            ${{ runner.temp }}/bio-corpus/source_manifest.json
+          if-no-files-found: warn
+          retention-days: 14

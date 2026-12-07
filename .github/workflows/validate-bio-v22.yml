@@ -22,5 +22,6 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install huggingface_hub==0.34.4 tokenizers==0.21.4 safetensors==0.5.3 transformers==4.51.3
       - run: python -m compileall -q bio-v22
       - run: PYTHONPATH=bio-v22 python -m unittest discover -s bio-v22/tests -v
