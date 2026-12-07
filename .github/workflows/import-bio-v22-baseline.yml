@@ -1,0 +1,55 @@
+name: Import pinned Bio v2.2 audit baseline
+on:
+  push:
+    branches: [feature/bio-v22-foundation]
+    paths: ['.github/workflows/import-bio-v22-baseline.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          lfs: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: bio-v22-audit
+          run-id: '47746962526'
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: baseline-artifact
+      - name: Verify audit identity and copy non-executable-as-workflow source data
+        run: |
+          python - <<'PY'
+          import json, shutil, pathlib, hashlib
+          root=pathlib.Path("baseline-artifact")
+          report=json.loads((root/"audit.json").read_text())
+          assert report["repo"]=="roime81/trimorious-22-bio-TRIMORIOUS_BIO_v2.2"
+          assert report["revision"]=="b496d1eb7d176049c93d3ec1436a873087d265fc"
+          dest=pathlib.Path("bio-v22/baseline")
+          if dest.exists():
+              raise SystemExit("Baseline already exists")
+          dest.mkdir()
+          shutil.copy2(root/"audit.json",dest/"audit.json")
+          snap=root/"snapshot"
+          for p in sorted(snap.rglob("*")):
+              if not p.is_file() or p.is_symlink(): continue
+              rel=p.relative_to(snap)
+              if any(part.startswith(".") for part in rel.parts): continue
+              if p.suffix not in {".py",".json",".md",".txt",".jinja",".yaml",".yml",".cff"} and p.name!="LICENSE": continue
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==report["local_sha256"][str(rel)]
+              target=dest/"snapshot"/rel
+              target.parent.mkdir(parents=True,exist_ok=True)
+              shutil.copy2(p,target)
+          print("Imported pinned source and full checkpoint tensor inventory; no checkpoint binary.")
+          PY
+      - name: Commit preserved baseline to feature branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -c core.hooksPath=/dev/null add -- bio-v22/baseline
+          git -c core.hooksPath=/dev/null commit -m "Preserve audited Bio v2.2 baseline b496d1e"
+          git -c core.hooksPath=/dev/null push origin HEAD:refs/heads/feature/bio-v22-foundation
