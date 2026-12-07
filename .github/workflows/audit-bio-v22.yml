@@ -1,0 +1,38 @@
+name: Audit Trimorious Bio v2.2
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/bio-v22-foundation]
+    paths: ['bio-v22/**', '.github/workflows/audit-bio-v22.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install huggingface_hub==0.34.4 tokenizers==0.21.4 safetensors==0.5.3 numpy==1.26.4
+      - run: python bio-v22/scripts/audit.py --out bio-audit --weights
+        env:
+          HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      - name: Remove large downloaded checkpoint before retaining audit
+        if: always()
+        run: |
+          if [ -d bio-audit/snapshot ]; then
+            find bio-audit/snapshot -type f -name '*.safetensors' -delete
+            rm -rf bio-audit/snapshot/.cache
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bio-v22-audit
+          path: bio-audit/
+          if-no-files-found: warn
+          retention-days: 14

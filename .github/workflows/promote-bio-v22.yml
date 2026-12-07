@@ -1,0 +1,60 @@
+name: Promote reviewed Bio v2.2 candidate
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_sha:
+        description: 'Reviewed full SHA of HF candidate/v2.2'
+        required: true
+        type: string
+      expected_main_sha:
+        description: 'Expected current full SHA of HF main'
+        required: true
+        type: string
+      confirm_review:
+        description: 'I reviewed candidate code, actual GQA/Top-2 tests, migration, training/evaluation evidence and file inventory'
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: trimorious-bio-v22-promotion
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_review
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install huggingface_hub==0.34.4 tokenizers==0.21.4 safetensors==0.5.3 transformers==4.51.3
+      - run: python bio-v22/scripts/validate_candidate.py --revision "$CANDIDATE" --folder "$RUNNER_TEMP/bio-candidate"
+        env:
+          CANDIDATE: ${{ inputs.candidate_sha }}
+          HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+  promote:
+    needs: validate
+    if: github.ref == 'refs/heads/main' && inputs.confirm_review
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install huggingface_hub==0.34.4
+      - run: python bio-v22/scripts/promote.py --candidate "$CANDIDATE" --expected-main "$EXPECTED_MAIN" --folder "$RUNNER_TEMP/bio-publish"
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          CANDIDATE: ${{ inputs.candidate_sha }}
+          EXPECTED_MAIN: ${{ inputs.expected_main_sha }}

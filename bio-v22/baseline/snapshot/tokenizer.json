@@ -1,0 +1,1566 @@
+{
+  "version": "1.0",
+  "truncation": null,
+  "padding": null,
+  "added_tokens": [
+    {
+      "id": 0,
+      "content": "<pad>",
+      "single_word": false,
+      "lstrip": false,
+      "rstrip": false,
+      "normalized": false,
+      "special": true
+    },
+    {
+      "id": 1,
+      "content": "<s>",
+      "single_word": false,
+      "lstrip": false,
+      "rstrip": false,
+      "normalized": false,
+      "special": true
+    },
+    {
+      "id": 2,
+      "content": "</s>",
+      "single_word": false,
+      "lstrip": false,
+      "rstrip": false,
+      "normalized": false,
+      "special": true
+    },
+    {
+      "id": 3,
+      "content": "<unk>",
+      "single_word": false,
+      "lstrip": false,
+      "rstrip": false,
+      "normalized": false,
+      "special": true
+    }
+  ],
+  "normalizer": null,
+  "pre_tokenizer": {
+    "type": "Whitespace"
+  },
+  "post_processor": {
+    "type": "TemplateProcessing",
+    "single": [
+      {
+        "Sequence": {
+          "id": "A",
+          "type_id": 0
+        }
+      }
+    ],
+    "pair": [
+      {
+        "Sequence": {
+          "id": "A",
+          "type_id": 0
+        }
+      },
+      {
+        "Sequence": {
+          "id": "B",
+          "type_id": 1
+        }
+      }
+    ],
+    "special_tokens": {}
+  },
+  "decoder": null,
+  "model": {
+    "type": "BPE",
+    "dropout": null,
+    "unk_token": "<unk>",
+    "continuing_subword_prefix": null,
+    "end_of_word_suffix": null,
+    "fuse_unk": false,
+    "byte_fallback": false,
+    "ignore_merges": false,
+    "vocab": {
+      "<pad>": 0,
+      "<s>": 1,
+      "</s>": 2,
+      "<unk>": 3,
+      "(": 4,
+      ")": 5,
+      ",": 6,
+      "-": 7,
+      ".": 8,
+      "1": 9,
+      "=": 10,
+      "A": 11,
+      "C": 12,
+      "E": 13,
+      "F": 14,
+      "G": 15,
+      "H": 16,
+      "I": 17,
+      "L": 18,
+      "M": 19,
+      "N": 20,
+      "P": 21,
+      "R": 22,
+      "S": 23,
+      "T": 24,
+      "U": 25,
+      "V": 26,
+      "W": 27,
+      "Z": 28,
+      "\\": 29,
+      "^": 30,
+      "_": 31,
+      "a": 32,
+      "b": 33,
+      "c": 34,
+      "d": 35,
+      "e": 36,
+      "f": 37,
+      "g": 38,
+      "h": 39,
+      "i": 40,
+      "k": 41,
+      "l": 42,
+      "m": 43,
+      "n": 44,
+      "o": 45,
+      "p": 46,
+      "q": 47,
+      "r": 48,
+      "s": 49,
+      "t": 50,
+      "u": 51,
+      "v": 52,
+      "w": 53,
+      "x": 54,
+      "y": 55,
+      "{": 56,
+      "}": 57,
+      "AL": 58,
+      "ALAL": 59,
+      "LL": 60,
+      "PG": 61,
+      "ALALALAL": 62,
+      "CG": 63,
+      "GP": 64,
+      "on": 65,
+      "LLL": 66,
+      "AT": 67,
+      "ti": 68,
+      "GG": 69,
+      "al": 70,
+      "en": 71,
+      "re": 72,
+      "an": 73,
+      "he": 74,
+      "is": 75,
+      "tion": 76,
+      "AA": 77,
+      "CC": 78,
+      "UU": 79,
+      "CGAT": 80,
+      "AP": 81,
+      "AR": 82,
+      "AALAL": 83,
+      "EPG": 84,
+      "FLLL": 85,
+      "MS": 86,
+      "PPG": 87,
+      "RS": 88,
+      "RFLLL": 89,
+      "SPG": 90,
+      "VGP": 91,
+      "VAP": 92,
+      "er": 93,
+      "PGEPG": 94,
+      "ALALALALALALALAL": 95,
+      "GPPGEPG": 96,
+      "LLLRFLLL": 97,
+      "ARVGP": 98,
+      "AALALVAP": 99,
+      "MSRS": 100,
+      "GPPGEPGPPG": 101,
+      "LLLRFLLLAALALVAP": 102,
+      "ARVGPALALALALALALALAL": 103,
+      "MSRSLLLRFLLLAALALVAP": 104,
+      "MSRSLLLRFLLLAALALVAPSPG": 105,
+      "GCG": 106,
+      "fu": 107,
+      "or": 108,
+      "si": 109,
+      "st": 110,
+      "ent": 111,
+      "CGATCGAT": 112,
+      "GPPGEPGPPGMSRSLLLRFLLLAALALVAPSPG": 113,
+      "fun": 114,
+      "ACG": 115,
+      "The": 116,
+      "_i": 117,
+      "am": 118,
+      "as": 119,
+      "at": 120,
+      "ation": 121,
+      "ction": 122,
+      "lo": 123,
+      "ng": 124,
+      "of": 125,
+      "pa": 126,
+      "pre": 127,
+      "per": 128,
+      "ro": 129,
+      "the": 130,
+      "function": 131,
+      "-\\": 132,
+      "AU": 133,
+      "GU": 134,
+      "TACG": 135,
+      "We": 136,
+      "ce": 137,
+      "ch": 138,
+      "eq": 139,
+      "fr": 140,
+      "ic": 141,
+      "m_": 142,
+      "me": 143,
+      "ms": 144,
+      "mic": 145,
+      "psi": 146,
+      "su": 147,
+      "sent": 148,
+      "tu": 149,
+      "tation": 150,
+      "GGCC": 151,
+      "end": 152,
+      "AAGG": 153,
+      "AAAAGG": 154,
+      "UUUU": 155,
+      "GCGGCG": 156,
+      "par": 157,
+      "present": 158,
+      "equ": 159,
+      "sum_": 160,
+      ").": 161,
+      "AGG": 162,
+      "ACGAT": 163,
+      "AGU": 164,
+      "Ex": 165,
+      "E_i": 166,
+      "GCC": 167,
+      "Ham": 168,
+      "In": 169,
+      "Mi": 170,
+      "Sch": 171,
+      "Spar": 172,
+      "TAT": 173,
+      "TACGAT": 174,
+      "^{": 175,
+      "ac": 176,
+      "au": 177,
+      "av": 178,
+      "be": 179,
+      "bal": 180,
+      "co": 181,
+      "con": 182,
+      "cal": 183,
+      "cis": 184,
+      "ctu": 185,
+      "cau": 186,
+      "di": 187,
+      "dam": 188,
+      "ed": 189,
+      "es": 190,
+      "ew": 191,
+      "ex": 192,
+      "ems": 193,
+      "for": 194,
+      "gn": 195,
+      "gr": 196,
+      "gen": 197,
+      "his": 198,
+      "hcal": 199,
+      "il": 200,
+      "in": 201,
+      "ian": 202,
+      "itation": 203,
+      "ign": 204,
+      "mp": 205,
+      "ment": 206,
+      "mat": 207,
+      "no": 208,
+      "ov": 209,
+      "oper": 210,
+      "omic": 211,
+      "p_i": 212,
+      "plo": 213,
+      "ru": 214,
+      "ral": 215,
+      "se": 216,
+      "ss": 217,
+      "sy": 218,
+      "sal": 219,
+      "sequ": 220,
+      "ta": 221,
+      "te": 222,
+      "to": 223,
+      "ts": 224,
+      "ton": 225,
+      "tor": 226,
+      "this": 227,
+      "uti": 228,
+      "ure": 229,
+      "usi": 230,
+      "ute": 231,
+      "we": 232,
+      "whe": 233,
+      "xtu": 234,
+      "y_i": 235,
+      "}^": 236,
+      "}{": 237,
+      "ATGCG": 238,
+      "ATCGATCGAT": 239,
+      "tition": 240,
+      "all": 241,
+      "align": 242,
+      "ence": 243,
+      "represent": 244,
+      "and": 245,
+      "ant": 246,
+      "anis": 247,
+      "ance": 248,
+      "anno": 249,
+      "CCUUUU": 250,
+      "CGATC": 251,
+      "GCGG": 252,
+      "ork": 253,
+      "sion": 254,
+      "stat": 255,
+      "stems": 256,
+      "stru": 257,
+      "stant": 258,
+      "ental": 259,
+      "CGATCGATCGATC": 260,
+      "fundam": 261,
+      "amew": 262,
+      "asure": 263,
+      "ator": 264,
+      "log": 265,
+      "loss": 266,
+      "nger": 267,
+      "paper": 268,
+      "precis": 269,
+      "perts": 270,
+      "rodi": 271,
+      "routi": 272,
+      "rostat": 273,
+      "functional": 274,
+      "AUGU": 275,
+      "AUGGCC": 276,
+      "TACGTACG": 277,
+      "chanis": 278,
+      "frac": 279,
+      "framew": 280,
+      "measure": 281,
+      "mechanis": 282,
+      "microstat": 283,
+      "GGCCCCUUUU": 284,
+      "AAAAGGGCGGCG": 285,
+      "AAAAGGGGCCCCUUUU": 286,
+      "UUUUAGG": 287,
+      "partition": 288,
+      "equation": 289,
+      "AGUACG": 290,
+      "Experts": 291,
+      "GCCC": 292,
+      "Hamil": 293,
+      "Mixtu": 294,
+      "Schrodi": 295,
+      "Sparse": 296,
+      "TATAAAAGGGCGGCG": 297,
+      "TACGATCG": 298,
+      "^{-\\": 299,
+      "avitation": 300,
+      "beta": 301,
+      "balance": 302,
+      "comp": 303,
+      "constant": 304,
+      "ctural": 305,
+      "causal": 306,
+      "explo": 307,
+      "gravitation": 308,
+      "genomic": 309,
+      "mathcal": 310,
+      "over": 311,
+      "operator": 312,
+      "systems": 313,
+      "sequence": 314,
+      "tonian": 315,
+      "torsion": 316,
+      "using": 317,
+      "where": 318,
+      "ATGCGTACGTACG": 319,
+      "ATCGATCGATCGATCGATCGATC": 320,
+      "alignment": 321,
+      "represented": 322,
+      "annotation": 323,
+      "structural": 324,
+      "fundamental": 325,
+      "precise": 326,
+      "routing": 327,
+      "AUGUAGUACG": 328,
+      "AUGGCCAUGUAGUACG": 329,
+      "framework": 330,
+      "measured": 331,
+      "mechanisms": 332,
+      "microstates": 333,
+      "UUUUAGGGCCC": 334,
+      "Hamiltonian": 335,
+      "Mixture": 336,
+      "Schrodinger": 337,
+      "TATAAAAGGGCGGCGGCGG": 338,
+      "compute": 339,
+      "explore": 340,
+      "ATGCGTACGTACGTACGATCG": 341
+    },
+    "merges": [
+      [
+        "A",
+        "L"
+      ],
+      [
+        "AL",
+        "AL"
+      ],
+      [
+        "L",
+        "L"
+      ],
+      [
+        "P",
+        "G"
+      ],
+      [
+        "ALAL",
+        "ALAL"
+      ],
+      [
+        "C",
+        "G"
+      ],
+      [
+        "G",
+        "P"
+      ],
+      [
+        "o",
+        "n"
+      ],
+      [
+        "LL",
+        "L"
+      ],
+      [
+        "A",
+        "T"
+      ],
+      [
+        "t",
+        "i"
+      ],
+      [
+        "G",
+        "G"
+      ],
+      [
+        "a",
+        "l"
+      ],
+      [
+        "e",
+        "n"
+      ],
+      [
+        "r",
+        "e"
+      ],
+      [
+        "a",
+        "n"
+      ],
+      [
+        "h",
+        "e"
+      ],
+      [
+        "i",
+        "s"
+      ],
+      [
+        "ti",
+        "on"
+      ],
+      [
+        "A",
+        "A"
+      ],
+      [
+        "C",
+        "C"
+      ],
+      [
+        "U",
+        "U"
+      ],
+      [
+        "CG",
+        "AT"
+      ],
+      [
+        "A",
+        "P"
+      ],
+      [
+        "A",
+        "R"
+      ],
+      [
+        "A",
+        "ALAL"
+      ],
+      [
+        "E",
+        "PG"
+      ],
+      [
+        "F",
+        "LLL"
+      ],
+      [
+        "M",
+        "S"
+      ],
+      [
+        "P",
+        "PG"
+      ],
+      [
+        "R",
+        "S"
+      ],
+      [
+        "R",
+        "FLLL"
+      ],
+      [
+        "S",
+        "PG"
+      ],
+      [
+        "V",
+        "GP"
+      ],
+      [
+        "V",
+        "AP"
+      ],
+      [
+        "e",
+        "r"
+      ],
+      [
+        "PG",
+        "EPG"
+      ],
+      [
+        "ALALALAL",
+        "ALALALAL"
+      ],
+      [
+        "GP",
+        "PGEPG"
+      ],
+      [
+        "LLL",
+        "RFLLL"
+      ],
+      [
+        "AR",
+        "VGP"
+      ],
+      [
+        "AALAL",
+        "VAP"
+      ],
+      [
+        "MS",
+        "RS"
+      ],
+      [
+        "GPPGEPG",
+        "PPG"
+      ],
+      [
+        "LLLRFLLL",
+        "AALALVAP"
+      ],
+      [
+        "ARVGP",
+        "ALALALALALALALAL"
+      ],
+      [
+        "MSRS",
+        "LLLRFLLLAALALVAP"
+      ],
+      [
+        "MSRSLLLRFLLLAALALVAP",
+        "SPG"
+      ],
+      [
+        "G",
+        "CG"
+      ],
+      [
+        "f",
+        "u"
+      ],
+      [
+        "o",
+        "r"
+      ],
+      [
+        "s",
+        "i"
+      ],
+      [
+        "s",
+        "t"
+      ],
+      [
+        "en",
+        "t"
+      ],
+      [
+        "CGAT",
+        "CGAT"
+      ],
+      [
+        "GPPGEPGPPG",
+        "MSRSLLLRFLLLAALALVAPSPG"
+      ],
+      [
+        "fu",
+        "n"
+      ],
+      [
+        "A",
+        "CG"
+      ],
+      [
+        "T",
+        "he"
+      ],
+      [
+        "_",
+        "i"
+      ],
+      [
+        "a",
+        "m"
+      ],
+      [
+        "a",
+        "s"
+      ],
+      [
+        "a",
+        "t"
+      ],
+      [
+        "a",
+        "tion"
+      ],
+      [
+        "c",
+        "tion"
+      ],
+      [
+        "l",
+        "o"
+      ],
+      [
+        "n",
+        "g"
+      ],
+      [
+        "o",
+        "f"
+      ],
+      [
+        "p",
+        "a"
+      ],
+      [
+        "p",
+        "re"
+      ],
+      [
+        "p",
+        "er"
+      ],
+      [
+        "r",
+        "o"
+      ],
+      [
+        "t",
+        "he"
+      ],
+      [
+        "fun",
+        "ction"
+      ],
+      [
+        "-",
+        "\\"
+      ],
+      [
+        "A",
+        "U"
+      ],
+      [
+        "G",
+        "U"
+      ],
+      [
+        "T",
+        "ACG"
+      ],
+      [
+        "W",
+        "e"
+      ],
+      [
+        "c",
+        "e"
+      ],
+      [
+        "c",
+        "h"
+      ],
+      [
+        "e",
+        "q"
+      ],
+      [
+        "f",
+        "r"
+      ],
+      [
+        "i",
+        "c"
+      ],
+      [
+        "m",
+        "_"
+      ],
+      [
+        "m",
+        "e"
+      ],
+      [
+        "m",
+        "s"
+      ],
+      [
+        "m",
+        "ic"
+      ],
+      [
+        "p",
+        "si"
+      ],
+      [
+        "s",
+        "u"
+      ],
+      [
+        "s",
+        "ent"
+      ],
+      [
+        "t",
+        "u"
+      ],
+      [
+        "t",
+        "ation"
+      ],
+      [
+        "GG",
+        "CC"
+      ],
+      [
+        "en",
+        "d"
+      ],
+      [
+        "AA",
+        "GG"
+      ],
+      [
+        "AA",
+        "AAGG"
+      ],
+      [
+        "UU",
+        "UU"
+      ],
+      [
+        "GCG",
+        "GCG"
+      ],
+      [
+        "pa",
+        "r"
+      ],
+      [
+        "pre",
+        "sent"
+      ],
+      [
+        "eq",
+        "u"
+      ],
+      [
+        "su",
+        "m_"
+      ],
+      [
+        ")",
+        "."
+      ],
+      [
+        "A",
+        "GG"
+      ],
+      [
+        "A",
+        "CGAT"
+      ],
+      [
+        "A",
+        "GU"
+      ],
+      [
+        "E",
+        "x"
+      ],
+      [
+        "E",
+        "_i"
+      ],
+      [
+        "G",
+        "CC"
+      ],
+      [
+        "H",
+        "am"
+      ],
+      [
+        "I",
+        "n"
+      ],
+      [
+        "M",
+        "i"
+      ],
+      [
+        "S",
+        "ch"
+      ],
+      [
+        "S",
+        "par"
+      ],
+      [
+        "T",
+        "AT"
+      ],
+      [
+        "T",
+        "ACGAT"
+      ],
+      [
+        "^",
+        "{"
+      ],
+      [
+        "a",
+        "c"
+      ],
+      [
+        "a",
+        "u"
+      ],
+      [
+        "a",
+        "v"
+      ],
+      [
+        "b",
+        "e"
+      ],
+      [
+        "b",
+        "al"
+      ],
+      [
+        "c",
+        "o"
+      ],
+      [
+        "c",
+        "on"
+      ],
+      [
+        "c",
+        "al"
+      ],
+      [
+        "c",
+        "is"
+      ],
+      [
+        "c",
+        "tu"
+      ],
+      [
+        "c",
+        "au"
+      ],
+      [
+        "d",
+        "i"
+      ],
+      [
+        "d",
+        "am"
+      ],
+      [
+        "e",
+        "d"
+      ],
+      [
+        "e",
+        "s"
+      ],
+      [
+        "e",
+        "w"
+      ],
+      [
+        "e",
+        "x"
+      ],
+      [
+        "e",
+        "ms"
+      ],
+      [
+        "f",
+        "or"
+      ],
+      [
+        "g",
+        "n"
+      ],
+      [
+        "g",
+        "r"
+      ],
+      [
+        "g",
+        "en"
+      ],
+      [
+        "h",
+        "is"
+      ],
+      [
+        "h",
+        "cal"
+      ],
+      [
+        "i",
+        "l"
+      ],
+      [
+        "i",
+        "n"
+      ],
+      [
+        "i",
+        "an"
+      ],
+      [
+        "i",
+        "tation"
+      ],
+      [
+        "i",
+        "gn"
+      ],
+      [
+        "m",
+        "p"
+      ],
+      [
+        "m",
+        "ent"
+      ],
+      [
+        "m",
+        "at"
+      ],
+      [
+        "n",
+        "o"
+      ],
+      [
+        "o",
+        "v"
+      ],
+      [
+        "o",
+        "per"
+      ],
+      [
+        "o",
+        "mic"
+      ],
+      [
+        "p",
+        "_i"
+      ],
+      [
+        "p",
+        "lo"
+      ],
+      [
+        "r",
+        "u"
+      ],
+      [
+        "r",
+        "al"
+      ],
+      [
+        "s",
+        "e"
+      ],
+      [
+        "s",
+        "s"
+      ],
+      [
+        "s",
+        "y"
+      ],
+      [
+        "s",
+        "al"
+      ],
+      [
+        "s",
+        "equ"
+      ],
+      [
+        "t",
+        "a"
+      ],
+      [
+        "t",
+        "e"
+      ],
+      [
+        "t",
+        "o"
+      ],
+      [
+        "t",
+        "s"
+      ],
+      [
+        "t",
+        "on"
+      ],
+      [
+        "t",
+        "or"
+      ],
+      [
+        "t",
+        "his"
+      ],
+      [
+        "u",
+        "ti"
+      ],
+      [
+        "u",
+        "re"
+      ],
+      [
+        "u",
+        "si"
+      ],
+      [
+        "u",
+        "te"
+      ],
+      [
+        "w",
+        "e"
+      ],
+      [
+        "w",
+        "he"
+      ],
+      [
+        "x",
+        "tu"
+      ],
+      [
+        "y",
+        "_i"
+      ],
+      [
+        "}",
+        "^"
+      ],
+      [
+        "}",
+        "{"
+      ],
+      [
+        "AT",
+        "GCG"
+      ],
+      [
+        "AT",
+        "CGATCGAT"
+      ],
+      [
+        "ti",
+        "tion"
+      ],
+      [
+        "al",
+        "l"
+      ],
+      [
+        "al",
+        "ign"
+      ],
+      [
+        "en",
+        "ce"
+      ],
+      [
+        "re",
+        "present"
+      ],
+      [
+        "an",
+        "d"
+      ],
+      [
+        "an",
+        "t"
+      ],
+      [
+        "an",
+        "is"
+      ],
+      [
+        "an",
+        "ce"
+      ],
+      [
+        "an",
+        "no"
+      ],
+      [
+        "CC",
+        "UUUU"
+      ],
+      [
+        "CGAT",
+        "C"
+      ],
+      [
+        "GCG",
+        "G"
+      ],
+      [
+        "or",
+        "k"
+      ],
+      [
+        "si",
+        "on"
+      ],
+      [
+        "st",
+        "at"
+      ],
+      [
+        "st",
+        "ems"
+      ],
+      [
+        "st",
+        "ru"
+      ],
+      [
+        "st",
+        "ant"
+      ],
+      [
+        "ent",
+        "al"
+      ],
+      [
+        "CGATCGAT",
+        "CGATC"
+      ],
+      [
+        "fun",
+        "dam"
+      ],
+      [
+        "am",
+        "ew"
+      ],
+      [
+        "as",
+        "ure"
+      ],
+      [
+        "at",
+        "or"
+      ],
+      [
+        "lo",
+        "g"
+      ],
+      [
+        "lo",
+        "ss"
+      ],
+      [
+        "ng",
+        "er"
+      ],
+      [
+        "pa",
+        "per"
+      ],
+      [
+        "pre",
+        "cis"
+      ],
+      [
+        "per",
+        "ts"
+      ],
+      [
+        "ro",
+        "di"
+      ],
+      [
+        "ro",
+        "uti"
+      ],
+      [
+        "ro",
+        "stat"
+      ],
+      [
+        "function",
+        "al"
+      ],
+      [
+        "AU",
+        "GU"
+      ],
+      [
+        "AU",
+        "GGCC"
+      ],
+      [
+        "TACG",
+        "TACG"
+      ],
+      [
+        "ch",
+        "anis"
+      ],
+      [
+        "fr",
+        "ac"
+      ],
+      [
+        "fr",
+        "amew"
+      ],
+      [
+        "me",
+        "asure"
+      ],
+      [
+        "me",
+        "chanis"
+      ],
+      [
+        "mic",
+        "rostat"
+      ],
+      [
+        "GGCC",
+        "CCUUUU"
+      ],
+      [
+        "AAAAGG",
+        "GCGGCG"
+      ],
+      [
+        "AAAAGG",
+        "GGCCCCUUUU"
+      ],
+      [
+        "UUUU",
+        "AGG"
+      ],
+      [
+        "par",
+        "tition"
+      ],
+      [
+        "equ",
+        "ation"
+      ],
+      [
+        "AGU",
+        "ACG"
+      ],
+      [
+        "Ex",
+        "perts"
+      ],
+      [
+        "GCC",
+        "C"
+      ],
+      [
+        "Ham",
+        "il"
+      ],
+      [
+        "Mi",
+        "xtu"
+      ],
+      [
+        "Sch",
+        "rodi"
+      ],
+      [
+        "Spar",
+        "se"
+      ],
+      [
+        "TAT",
+        "AAAAGGGCGGCG"
+      ],
+      [
+        "TACGAT",
+        "CG"
+      ],
+      [
+        "^{",
+        "-\\"
+      ],
+      [
+        "av",
+        "itation"
+      ],
+      [
+        "be",
+        "ta"
+      ],
+      [
+        "bal",
+        "ance"
+      ],
+      [
+        "co",
+        "mp"
+      ],
+      [
+        "con",
+        "stant"
+      ],
+      [
+        "ctu",
+        "ral"
+      ],
+      [
+        "cau",
+        "sal"
+      ],
+      [
+        "ex",
+        "plo"
+      ],
+      [
+        "gr",
+        "avitation"
+      ],
+      [
+        "gen",
+        "omic"
+      ],
+      [
+        "mat",
+        "hcal"
+      ],
+      [
+        "ov",
+        "er"
+      ],
+      [
+        "oper",
+        "ator"
+      ],
+      [
+        "sy",
+        "stems"
+      ],
+      [
+        "sequ",
+        "ence"
+      ],
+      [
+        "ton",
+        "ian"
+      ],
+      [
+        "tor",
+        "sion"
+      ],
+      [
+        "usi",
+        "ng"
+      ],
+      [
+        "whe",
+        "re"
+      ],
+      [
+        "ATGCG",
+        "TACGTACG"
+      ],
+      [
+        "ATCGATCGAT",
+        "CGATCGATCGATC"
+      ],
+      [
+        "align",
+        "ment"
+      ],
+      [
+        "represent",
+        "ed"
+      ],
+      [
+        "anno",
+        "tation"
+      ],
+      [
+        "stru",
+        "ctural"
+      ],
+      [
+        "fundam",
+        "ental"
+      ],
+      [
+        "precis",
+        "e"
+      ],
+      [
+        "routi",
+        "ng"
+      ],
+      [
+        "AUGU",
+        "AGUACG"
+      ],
+      [
+        "AUGGCC",
+        "AUGUAGUACG"
+      ],
+      [
+        "framew",
+        "ork"
+      ],
+      [
+        "measure",
+        "d"
+      ],
+      [
+        "mechanis",
+        "ms"
+      ],
+      [
+        "microstat",
+        "es"
+      ],
+      [
+        "UUUUAGG",
+        "GCCC"
+      ],
+      [
+        "Hamil",
+        "tonian"
+      ],
+      [
+        "Mixtu",
+        "re"
+      ],
+      [
+        "Schrodi",
+        "nger"
+      ],
+      [
+        "TATAAAAGGGCGGCG",
+        "GCGG"
+      ],
+      [
+        "comp",
+        "ute"
+      ],
+      [
+        "explo",
+        "re"
+      ],
+      [
+        "ATGCGTACGTACG",
+        "TACGATCG"
+      ]
+    ]
+  }
+}

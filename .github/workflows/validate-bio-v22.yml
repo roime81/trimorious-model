@@ -1,0 +1,26 @@
+name: Validate Bio v2.2 reference architecture
+on:
+  pull_request:
+    branches: [main]
+    paths: ['bio-v22/**', '.github/workflows/validate-bio-v22.yml']
+  push:
+    branches: [feature/bio-v22-foundation]
+    paths: ['bio-v22/**', '.github/workflows/validate-bio-v22.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reference-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: python -m compileall -q bio-v22
+      - run: PYTHONPATH=bio-v22 python -m unittest discover -s bio-v22/tests -v
