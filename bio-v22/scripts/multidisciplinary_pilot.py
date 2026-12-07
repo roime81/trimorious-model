@@ -56,11 +56,15 @@ def benchmark_items(n, exclude=None):
     raw,gh=download(GPQA);rows=list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))));assert len(rows)>=n
     gp_total=len(rows)
     gp=[]
-    pool=[i for i,r in enumerate(rows) if str(r.get("Record ID") or i) not in exclude.get("GPQA Diamond",set())]
+    def options(r):return [r["Correct Answer"]]+[r["Incorrect Answer "+str(j)] for j in (1,2,3)]
+    def valid_options(r):
+        v=[(x or "").strip().casefold() for x in options(r)]
+        return all(v) and len(set(v))==4
+    malformed=sum(not valid_options(r) for r in rows)
+    pool=[i for i,r in enumerate(rows) if str(r.get("Record ID") or i) not in exclude.get("GPQA Diamond",set()) and (not n or valid_options(r))]
     assert len(pool)>=n
     for i in (rng.sample(pool,n) if n else pool):
-        r=rows[i];choices=[r["Correct Answer"]]+[r["Incorrect Answer "+str(j)] for j in (1,2,3)]
-        assert len(set(choices))==4
+        r=rows[i];choices=[v or "" for v in options(r)]
         correct=choices[0];rng.shuffle(choices)
         labels=list("ABCD")
         prompt="Question: "+r["Question"]+"\n"+"\n".join(k+". "+v for k,v in zip(labels,choices))+"\nAnswer with A, B, C, or D.\nAnswer:"
@@ -72,7 +76,7 @@ def benchmark_items(n, exclude=None):
     for i in (rng.sample(pool,n) if n else pool):
         r=rows[i];gold=normalize_num(r["answer"].split("####")[-1]);assert gold is not None
         math_items.append({"id":str(i),"prompt":"Question: "+r["question"]+"\nGive only the final number.\nAnswer:","gold":gold})
-    meta={"PubMedQA":{"source":PUB,"split":"official test IDs","data_sha256":ph,"test_ids_sha256":th,"total_available":len(keys),"random_choice_accuracy":1/3},"GPQA Diamond":{"source":GPQA,"split":"Diamond","data_sha256":gh,"total_available":gp_total,"random_choice_accuracy":0.25},"GSM8K":{"source":GSM,"split":"test","data_sha256":mh,"total_available":len(rows)}}
+    meta={"PubMedQA":{"source":PUB,"split":"official test IDs","data_sha256":ph,"test_ids_sha256":th,"total_available":len(keys),"random_choice_accuracy":1/3},"GPQA Diamond":{"source":GPQA,"split":"Diamond","data_sha256":gh,"total_available":gp_total,"malformed_duplicate_or_blank_options":malformed,"malformed_excluded_from_scoring":bool(n),"random_choice_accuracy":0.25},"GSM8K":{"source":GSM,"split":"test","data_sha256":mh,"total_available":len(rows)}}
     return {"PubMedQA":pub,"GPQA Diamond":gp,"GSM8K":math_items},meta
 def encode(tok,text):
     return tok.encode(text,add_special_tokens=False)
