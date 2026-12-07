@@ -1,32 +1,37 @@
-# TRIMORIOUS BIO v2.2 — engineering workspace
+# TRIMORIOUS BIO v2.2 engineering workspace
 
-The release remains **v2.2**. The original Qwen adapter and its publishing workflow are independent and must not be changed. The custom model distribution target is exclusively `roime81/trimorious-22-bio-TRIMORIOUS_BIO_v2.2`.
+Version remains **2.2**. The original Qwen adapter is isolated. Hugging Face distribution target: `roime81/trimorious-22-bio-TRIMORIOUS_BIO_v2.2`.
 
-## Status
+## Verified baseline
 
-This workspace implements an audit/import tool, tokenizer remediation tooling, architecture reference primitives and a guarded release path. It is not a trained checkpoint. The current Hub contents could not be retrieved from the architect's session; the audit must run against a pinned revision. Historical reports of 342 vs 32768 tokens, MHA vs GQA, Top-1 vs Top-2 and 0% scores are hypotheses to recheck, not fresh findings.
+Hub commit `b496d1eb7d176049c93d3ec1436a873087d265fc`, audited by [GitHub Actions](https://github.com/roime81/trimorious-model/actions/runs/47746962526). The pinned source snapshot and full tensor inventory are preserved in `baseline/`. The checkpoint contains 1,342,400,512 tensor elements and 345 tensors, including 32,768-row embeddings/head. The published tokenizer and config both contain only 342 tokens. Seven round-trip probes failed. Query/KV counts are both 16. Published code uses Top-1 routing and LayerNorm, while checkpoint tensor names show separate attention projections and no C2 utility or trail state.
 
-## Reproduce
+## Engineering changes
 
-Python 3.11, install requirements.txt in a dedicated environment. From repository root:
+- `candidate/`: integrated native Hugging Face model and config; actual GQA (16 Q / 4 KV), RoPE, RMSNorm, Top-2 SwiGLU MoE, preserved C2 training-step trail equation, explicit lack of KV cache.
+- `scripts/prepare_seed_corpus.py`: fixed revision scientific documentation seed with source provenance and permissive-license notices. The first run collected 1,750 documents / 12,543,139 characters across seven repositories.
+- `scripts/train_tokenizer.py`: actual 32,768-token byte-level BPE and scientific round-trip checks. Two old token IDs happened to match, but the original 32K mapping is not established; no learned token row is reused.
+- `scripts/migrate_candidate.py`: pinned checkpoint hash verification, explicit tensor migration, mean pooling of four old KV heads per group, newly initialized embeddings/head and C2 utility/trail state. BF16 export; report all tensors.
+- `tests/`: reference and integrated architecture, causal mask, padding, backward, trail update, native save/reload and generation checks.
+- `scripts/stage_candidate.py`: authenticated candidate-only upload, exact artifact hashes, expected parent SHA, explicit stale-file cleanup, preserve main.
+- `scripts/promote.py`: separate manual main promotion; refuses migration-only artifacts without post-migration learning and scientific evaluation.
+
+## Reproduce locally
+
+Use Python 3.11 and requirements.txt. From repository root:
+
 ```sh
-python bio-v22/scripts/audit.py --out bio-audit --weights
-python bio-v22/scripts/train_tokenizer.py --corpus /path/to/licensed/train.txt --out new-tokenizer
+python bio-v22/scripts/audit.py --revision b496d1eb7d176049c93d3ec1436a873087d265fc --out bio-audit --weights
 PYTHONPATH=bio-v22 python -m unittest discover -s bio-v22/tests -v
+python bio-v22/scripts/prepare_seed_corpus.py --out seed-corpus
+python bio-v22/scripts/train_tokenizer.py --corpus seed-corpus/train.txt --old-tokenizer bio-v22/baseline/snapshot/tokenizer.json --out tokenizer-candidate
+python bio-v22/scripts/migrate_candidate.py --tokenizer tokenizer-candidate --source-manifest seed-corpus/source_manifest.json --notices seed-corpus/source_notices --out model-candidate
 ```
 
-The audit resolves the Hub revision to a SHA, downloads a pinned source snapshot and inventories config, tokenizer, code and optional weights. Review the source snapshot before importing code or executing it. The audit output is not committed automatically; use the workflow artifact to review and import source files into this directory. Do not commit model weights or secrets.
+Candidate building consumes multi-GB checkpoint storage and RAM. Full training requires suitable accelerator compute. No weights are committed to GitHub.
 
-Tokenizer training produces a new tokenizer, not a compatible checkpoint. Use the old vocabulary mapping only if verified; changing token IDs requires explicit migration or retraining. A 32K target does not guarantee 32K actual tokens. The trainer fails if the corpus is too small. Preserve the original checkpoint and source until migration is validated.
+## Release policy
 
-The reference attention and expert primitives are executable design candidates, not a replacement for the existing model class. Integrate them only after source review and record all changed tensors. Retain the existing C2 mechanism until its behavior is reproduced. Recompute total/active parameters. Initial validated context stays at the verified baseline. No vocabulary override, silent shape mismatch or invented benchmark results.
+The build workflow checks actual local generation and a separate native reload before staging to `candidate/v2.2`. That branch is not a new version, and is explicitly a research migration checkpoint. Main remains at the immutable baseline until the migration is trained, benchmarked, reviewed and separately promoted. Never use the original Qwen adapter publisher for Bio. Tokenizer training alone is not model pretraining. Do not treat new embeddings or initialized C2 state as previously learned. Do not expose HF_TOKEN.
 
-## Release process (same version)
-
-1. Audit main and record its exact SHA. Keep the immutable baseline SHA.
-2. Review/import source, reconcile tokenizer and checkpoint, implement GQA and Top-2 in the actual model class. Train or migrate explicitly.
-3. Export a complete checkpoint into a new folder (including native HF model/config classes, tokenizer, source, model card and provenance). Run fresh strict loading and real evaluations. Use the existing Bio repository's candidate/v2.2 branch for staging; never use the old adapter publisher.
-4. Validate the exact candidate SHA in a clean environment, review its code, model card, reports and hashes. A research checkpoint may score poorly but results must be honest.
-5. Run the separate manual promotion workflow against the reviewed candidate SHA and expected main SHA. It uses HF_TOKEN only in the non-executing upload job. It refuses stale main and unreviewed files; main remains untouched on validation failure. Keep the old SHA for recovery.
-
-GPU training and candidate creation require Colab or equivalent compute. The current architecture, token counts, learning and benchmark scores remain unverified until evidence is produced.
+See the exact workflow run logs and candidate release manifest for actual execution status. A failure must never be represented as completion.
