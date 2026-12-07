@@ -133,9 +133,9 @@ def main():
     tr=[r for r in tr if r["question"] not in prior_ids];va=[r for r in va if r["question"] not in prior_ids]
     rng=random.Random(SEED);rng.shuffle(tr);rng.shuffle(va)
     # Explicit instruction allocation prevents finite-support instruction templates being ignored.
-    math=[r for r in tr if r["numeric"]][:1792];inst=[r for r in tr if not r["numeric"]][:128]
-    assert len(math)==1792 and len(inst)>=64
-    training=math+inst;rng.shuffle(training)
+    math_rows=[r for r in tr if r["numeric"]][:1792];inst=[r for r in tr if not r["numeric"]][:128]
+    assert len(math_rows)==1792 and len(inst)>=64
+    training=math_rows+inst;rng.shuffle(training)
     sft=[[(r,r["numeric"] and (i+j)%2==0) for j,r in enumerate(training[i:i+4])] for i in range(0,len(training),4)]
     sft_targets=sum(sum(y!=-100 for y in encode_row(tok,r,reason)[1]) for rows in sft for r,reason in rows)
     val_numeric=[r for r in va if r["numeric"]][:128];val_inst=[r for r in va if not r["numeric"]][:32]
@@ -169,7 +169,7 @@ def main():
     if baseline is None:baseline=evaluate(model,tok,valid,val,device)
     dump(a.progress/"before.json",baseline)
     print("MILLION_BASELINE",json.dumps({k:v for k,v in baseline.items() if k!="math_predictions"}),flush=True)
-    lo=math_floor=len(batches)*(a.segment-1)//a.segments;hi=len(batches)*a.segment//a.segments
+    lo=len(batches)*(a.segment-1)//a.segments;hi=len(batches)*a.segment//a.segments
     assert lo<=len(metrics)<=hi,(lo,len(metrics),hi)
     frozen_trails=model.model.trails.detach().cpu().clone()
     def checkpoint():

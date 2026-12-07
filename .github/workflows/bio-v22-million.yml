@@ -1,0 +1,315 @@
+name: Bio v2.2 one million measured targets
+on:
+  push:
+    branches: [feature/bio-v22-foundation]
+    paths: ['.github/workflows/bio-v22-million.yml','bio-v22/scripts/train_million.py','bio-v22/scripts/prepare_million_corpus.py','bio-v22/scripts/advanced_curriculum.py','bio-v22/scripts/publish_million.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bio-v22-scientific-pilot
+  cancel-in-progress: false
+env:
+  HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+  HF_HUB_ETAG_TIMEOUT: '60'
+  HF_HUB_DOWNLOAD_TIMEOUT: '120'
+jobs:
+  segment1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install huggingface_hub==0.34.4 tokenizers==0.21.4 safetensors==0.5.3 transformers==4.51.3 requests==2.32.5 datasets==3.6.0
+      - run: PYTHONPATH=bio-v22 python -m unittest discover -s bio-v22/tests -v
+      - name: Verify current public main parent
+        run: |
+          python - <<'PY'
+          from huggingface_hub import HfApi
+          assert HfApi(token=False).model_info("roime81/trimorious-22-bio-TRIMORIOUS_BIO_v2.2").sha=="8e5926ad091e7310a51a48ba859692b5965cbd03"
+          PY
+      - name: Reconstruct pinned expanded corpus
+        run: |
+          python bio-v22/scripts/prepare_seed_corpus.py --out "$RUNNER_TEMP/seed"
+          python bio-v22/scripts/prepare_million_corpus.py --seed-corpus "$RUNNER_TEMP/seed" --out "$RUNNER_TEMP/science" --reports "$RUNNER_TEMP/research" --papers-per-source 400
+      - name: Execute deterministic training segment 1
+        run: python bio-v22/scripts/train_million.py --corpus "$RUNNER_TEMP/science" --out "$RUNNER_TEMP/million-candidate" --progress "$RUNNER_TEMP/million-progress" --state "$RUNNER_TEMP/million-state/state.pt" --segment 1 --segments 4 --budget-minutes 120 --seq 512
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: million-state-1
+          path: ${{ runner.temp }}/million-state/state.pt
+          if-no-files-found: warn
+          compression-level: 0
+          overwrite: true
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: million-progress-1
+          path: |
+            ${{ runner.temp }}/million-progress/
+            ${{ runner.temp }}/research/
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 30
+  segment2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    needs: segment1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install huggingface_hub==0.34.4 tokenizers==0.21.4 safetensors==0.5.3 transformers==4.51.3 requests==2.32.5 datasets==3.6.0
+      - run: PYTHONPATH=bio-v22 python -m unittest discover -s bio-v22/tests -v
+      - name: Verify current public main parent
+        run: |
+          python - <<'PY'
+          from huggingface_hub import HfApi
+          assert HfApi(token=False).model_info("roime81/trimorious-22-bio-TRIMORIOUS_BIO_v2.2").sha=="8e5926ad091e7310a51a48ba859692b5965cbd03"
+          PY
+      - name: Reconstruct pinned expanded corpus
+        run: |
+          python bio-v22/scripts/prepare_seed_corpus.py --out "$RUNNER_TEMP/seed"
+          python bio-v22/scripts/prepare_million_corpus.py --seed-corpus "$RUNNER_TEMP/seed" --out "$RUNNER_TEMP/science" --reports "$RUNNER_TEMP/research" --papers-per-source 400
+      - uses: actions/download-artifact@v4
+        with:
+          name: million-state-1
+          path: ${{ runner.temp }}/million-state
+      - name: Execute deterministic training segment 2
+        run: python bio-v22/scripts/train_million.py --corpus "$RUNNER_TEMP/science" --out "$RUNNER_TEMP/million-candidate" --progress "$RUNNER_TEMP/million-progress" --state "$RUNNER_TEMP/million-state/state.pt" --segment 2 --segments 4 --budget-minutes 120 --seq 512
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: million-state-2
+          path: ${{ runner.temp }}/million-state/state.pt
+          if-no-files-found: warn
+          compression-level: 0
+          overwrite: true
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: million-progress-2
+          path: |
+            ${{ runner.temp }}/million-progress/
+            ${{ runner.temp }}/research/
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 30
+  segment3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    needs: segment2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install huggingface_hub==0.34.4 tokenizers==0.21.4 safetensors==0.5.3 transformers==4.51.3 requests==2.32.5 datasets==3.6.0
+      - run: PYTHONPATH=bio-v22 python -m unittest discover -s bio-v22/tests -v
+      - name: Verify current public main parent
+        run: |
+          python - <<'PY'
+          from huggingface_hub import HfApi
+          assert HfApi(token=False).model_info("roime81/trimorious-22-bio-TRIMORIOUS_BIO_v2.2").sha=="8e5926ad091e7310a51a48ba859692b5965cbd03"
+          PY
+      - name: Reconstruct pinned expanded corpus
+        run: |
+          python bio-v22/scripts/prepare_seed_corpus.py --out "$RUNNER_TEMP/seed"
+          python bio-v22/scripts/prepare_million_corpus.py --seed-corpus "$RUNNER_TEMP/seed" --out "$RUNNER_TEMP/science" --reports "$RUNNER_TEMP/research" --papers-per-source 400
+      - uses: actions/download-artifact@v4
+        with:
+          name: million-state-2
+          path: ${{ runner.temp }}/million-state
+      - name: Execute deterministic training segment 3
+        run: python bio-v22/scripts/train_million.py --corpus "$RUNNER_TEMP/science" --out "$RUNNER_TEMP/million-candidate" --progress "$RUNNER_TEMP/million-progress" --state "$RUNNER_TEMP/million-state/state.pt" --segment 3 --segments 4 --budget-minutes 120 --seq 512
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: million-state-3
+          path: ${{ runner.temp }}/million-state/state.pt
+          if-no-files-found: warn
+          compression-level: 0
+          overwrite: true
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: million-progress-3
+          path: |
+            ${{ runner.temp }}/million-progress/
+            ${{ runner.temp }}/research/
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 30
+  segment4:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    needs: segment3
+    outputs:
+      sha: ${{ steps.stage.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install huggingface_hub==0.34.4 tokenizers==0.21.4 safetensors==0.5.3 transformers==4.51.3 requests==2.32.5 datasets==3.6.0
+      - run: PYTHONPATH=bio-v22 python -m unittest discover -s bio-v22/tests -v
+      - name: Verify current public main parent
+        run: |
+          python - <<'PY'
+          from huggingface_hub import HfApi
+          assert HfApi(token=False).model_info("roime81/trimorious-22-bio-TRIMORIOUS_BIO_v2.2").sha=="8e5926ad091e7310a51a48ba859692b5965cbd03"
+          PY
+      - name: Reconstruct pinned expanded corpus
+        run: |
+          python bio-v22/scripts/prepare_seed_corpus.py --out "$RUNNER_TEMP/seed"
+          python bio-v22/scripts/prepare_million_corpus.py --seed-corpus "$RUNNER_TEMP/seed" --out "$RUNNER_TEMP/science" --reports "$RUNNER_TEMP/research" --papers-per-source 400
+      - uses: actions/download-artifact@v4
+        with:
+          name: million-state-3
+          path: ${{ runner.temp }}/million-state
+      - name: Execute deterministic training segment 4
+        run: python bio-v22/scripts/train_million.py --corpus "$RUNNER_TEMP/science" --out "$RUNNER_TEMP/million-candidate" --progress "$RUNNER_TEMP/million-progress" --state "$RUNNER_TEMP/million-state/state.pt" --segment 4 --segments 4 --budget-minutes 120 --seq 512
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: million-state-4
+          path: ${{ runner.temp }}/million-state/state.pt
+          if-no-files-found: warn
+          compression-level: 0
+          overwrite: true
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: million-progress-4
+          path: |
+            ${{ runner.temp }}/million-progress/
+            ${{ runner.temp }}/research/
+          if-no-files-found: warn
+          overwrite: true
+          retention-days: 30
+      - name: Independent native reload and finite-weight validation
+        run: |
+          python - <<'PY'
+          import os,json,hashlib,torch
+          from pathlib import Path
+          from transformers import AutoModelForCausalLM,AutoTokenizer
+          root=Path(os.environ["RUNNER_TEMP"])/"million-candidate"
+          torch.set_num_threads(4)
+          tok=AutoTokenizer.from_pretrained(root,local_files_only=True)
+          m,info=AutoModelForCausalLM.from_pretrained(root,trust_remote_code=True,local_files_only=True,torch_dtype=torch.float32,output_loading_info=True)
+          assert all(not info.get(k) for k in ("missing_keys","unexpected_keys","mismatched_keys","error_msgs"))
+          assert len(tok)==m.config.vocab_size==32768
+          assert all(torch.isfinite(p).all() for p in m.parameters())
+          with torch.inference_mode():
+              b=tok("Question: Calculate 2 + 3.\nGive only the final number.\nAnswer:",return_tensors="pt")
+              y=m.generate(**b,max_new_tokens=2,do_sample=False,use_cache=False)
+              assert y.shape[1]>b["input_ids"].shape[1]
+          path=root/"million_native_reload.json"
+          path.write_text(json.dumps({"passed":True,"strict_load":True,"finite_weights":True,"generation_smoke":True}))
+          mf=root/"release_manifest.json";m=json.loads(mf.read_text());m["files"][path.name]=hashlib.sha256(path.read_bytes()).hexdigest();mf.write_text(json.dumps(m,indent=2))
+          PY
+      - name: Stage million-target candidate
+        id: stage
+        run: python bio-v22/scripts/publish_million.py --mode stage --folder "$RUNNER_TEMP/million-candidate"
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+  evaluate:
+    needs: segment4
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        shard: [0,1,2,3,4,5,6,7]
+    env:
+      MATH_CANDIDATE_SHA: ${{ needs.segment4.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install huggingface_hub==0.34.4 tokenizers==0.21.4 safetensors==0.5.3 transformers==4.51.3 requests==2.32.5 datasets==3.6.0
+      - run: python bio-v22/scripts/evaluate_math_candidate.py --revision math_candidate --shard "${{ matrix.shard }}" --out "$RUNNER_TEMP/full/report.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: million-full-${{ matrix.shard }}
+          path: ${{ runner.temp }}/full/report.json
+          if-no-files-found: error
+          overwrite: true
+  aggregate:
+    needs: [segment4,evaluate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install huggingface_hub==0.34.4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: million-full-*
+          path: reports
+      - run: python bio-v22/scripts/math_full_gate.py --candidate "$CANDIDATE" --reports reports --out full/evaluation_million_full.json
+        env:
+          CANDIDATE: ${{ needs.segment4.outputs.sha }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: million-full-complete
+          path: full/evaluation_million_full.json
+          if-no-files-found: error
+          retention-days: 30
+  publish:
+    needs: [segment4,aggregate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    if: github.ref == 'refs/heads/feature/bio-v22-foundation'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install huggingface_hub==0.34.4
+      - uses: actions/download-artifact@v4
+        with:
+          name: million-full-complete
+          path: full
+      - run: python bio-v22/scripts/publish_million.py --mode finalize --folder "$RUNNER_TEMP/million-release" --candidate "$CANDIDATE" --report full/evaluation_million_full.json
+        env:
+          CANDIDATE: ${{ needs.segment4.outputs.sha }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
