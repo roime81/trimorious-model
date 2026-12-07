@@ -33,6 +33,7 @@ jobs:
           if dest.exists():
               raise SystemExit("Baseline already exists")
           dest.mkdir()
+          (dest/".gitattributes").write_text("* -filter -diff -merge -text\n")
           shutil.copy2(root/"audit.json",dest/"audit.json")
           snap=root/"snapshot"
           for p in sorted(snap.rglob("*")):
