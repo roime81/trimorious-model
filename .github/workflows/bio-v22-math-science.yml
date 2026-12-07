@@ -12,7 +12,7 @@ concurrency:
 jobs:
   train:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     outputs:
       sha: ${{ steps.stage.outputs.sha }}
     env:
@@ -30,12 +30,15 @@ jobs:
       - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
       - run: pip install huggingface_hub==0.34.4 tokenizers==0.21.4 safetensors==0.5.3 transformers==4.51.3 requests==2.32.5 datasets==3.6.0
       - run: PYTHONPATH=bio-v22 python -m unittest discover -s bio-v22/tests -v
+      - name: Verify unchanged public Hugging Face parent
+        run: |
+          python -c 'from huggingface_hub import HfApi; assert HfApi(token=False).model_info("roime81/trimorious-22-bio-TRIMORIOUS_BIO_v2.2", revision="main").sha == "8e5926ad091e7310a51a48ba859692b5965cbd03", "Main changed"'
       - name: Reconstruct reviewed corpus
         run: |
           python bio-v22/scripts/prepare_seed_corpus.py --out "$RUNNER_TEMP/seed"
           python bio-v22/scripts/prepare_multidisciplinary.py --seed-corpus "$RUNNER_TEMP/seed" --out "$RUNNER_TEMP/science" --reports "$RUNNER_TEMP/research" --papers-per-source 200
       - name: Train scientific continuation and verified math curriculum
-        run: python bio-v22/scripts/train_math_science.py --corpus "$RUNNER_TEMP/science" --out "$RUNNER_TEMP/math-candidate" --progress "$RUNNER_TEMP/math-progress" --science-steps 384 --sft-steps 192 --seq 256 --batch 4 --budget-minutes 70
+        run: python bio-v22/scripts/train_math_science.py --corpus "$RUNNER_TEMP/science" --out "$RUNNER_TEMP/math-candidate" --progress "$RUNNER_TEMP/math-progress" --science-steps 384 --sft-steps 192 --seq 256 --batch 4 --budget-minutes 115 --resume "$RUNNER_TEMP/math-resume/state.pt" --checkpoint-every 32
       - name: Independent strict local load and finite-weight validation
         run: |
           python - <<'PY'
@@ -63,6 +66,14 @@ jobs:
         run: python bio-v22/scripts/publish_math_science.py --mode stage --folder "$RUNNER_TEMP/math-candidate"
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: math-resume-checkpoint
+          path: ${{ runner.temp }}/math-resume/state.pt
+          if-no-files-found: warn
+          retention-days: 3
+          compression-level: 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:

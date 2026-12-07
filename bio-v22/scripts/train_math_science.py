@@ -188,7 +188,10 @@ def main():
         if i%10==0 and a.budget_minutes:
             elapsed=time.monotonic()-started;avg=sum(x["seconds"] for x in metrics)/len(metrics)
             projected=elapsed+avg*(len(batches)-i)+180
-            if projected>a.budget_minutes*60:raise RuntimeError("Projected compute budget exceeded; retain progress, resume on faster hardware")
+            if projected>a.budget_minutes*60:
+                print("BUDGET_WARNING",round(projected/60,2),flush=True)
+            if elapsed+avg*2+180>a.budget_minutes*60:
+                raise RuntimeError("Actual compute budget approaching; resume from latest saved checkpoint")
     del opt,scaler
     model.zero_grad(set_to_none=True)
     with torch.no_grad():
