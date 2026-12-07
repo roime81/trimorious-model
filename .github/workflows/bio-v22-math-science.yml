@@ -1,0 +1,152 @@
+name: Bio v2.2 math and scientific intelligence cycle
+on:
+  push:
+    branches: [feature/bio-v22-foundation]
+    paths: ['.github/workflows/bio-v22-math-science.yml','bio-v22/scripts/train_math_science.py','bio-v22/scripts/math_curriculum.py','bio-v22/scripts/evaluate_math_candidate.py','bio-v22/scripts/math_full_gate.py','bio-v22/scripts/publish_math_science.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bio-v22-scientific-pilot
+  cancel-in-progress: false
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    outputs:
+      sha: ${{ steps.stage.outputs.sha }}
+    env:
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      HF_HUB_ETAG_TIMEOUT: '60'
+      HF_HUB_DOWNLOAD_TIMEOUT: '120'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install huggingface_hub==0.34.4 tokenizers==0.21.4 safetensors==0.5.3 transformers==4.51.3 requests==2.32.5 datasets==3.6.0
+      - run: PYTHONPATH=bio-v22 python -m unittest discover -s bio-v22/tests -v
+      - name: Reconstruct reviewed corpus
+        run: |
+          python bio-v22/scripts/prepare_seed_corpus.py --out "$RUNNER_TEMP/seed"
+          python bio-v22/scripts/prepare_multidisciplinary.py --seed-corpus "$RUNNER_TEMP/seed" --out "$RUNNER_TEMP/science" --reports "$RUNNER_TEMP/research" --papers-per-source 200
+      - name: Train scientific continuation and verified math curriculum
+        run: python bio-v22/scripts/train_math_science.py --corpus "$RUNNER_TEMP/science" --out "$RUNNER_TEMP/math-candidate" --progress "$RUNNER_TEMP/math-progress" --science-steps 384 --sft-steps 192 --seq 256 --batch 4 --budget-minutes 70
+      - name: Independent strict local load and finite-weight validation
+        run: |
+          python - <<'PY'
+          import os,json,hashlib,torch
+          from pathlib import Path
+          from transformers import AutoModelForCausalLM,AutoTokenizer
+          root=Path(os.environ["RUNNER_TEMP"])/"math-candidate"
+          torch.set_num_threads(4)
+          tok=AutoTokenizer.from_pretrained(root,local_files_only=True)
+          m,info=AutoModelForCausalLM.from_pretrained(root,trust_remote_code=True,local_files_only=True,torch_dtype=torch.float32,output_loading_info=True)
+          assert all(not info.get(k) for k in ("missing_keys","unexpected_keys","mismatched_keys","error_msgs"))
+          assert len(tok)==m.config.vocab_size==32768
+          assert all(torch.isfinite(p).all() for p in m.parameters())
+          with torch.inference_mode():
+              b=tok("Question: Calculate 2 + 3.\nGive only the final number.\nAnswer:",return_tensors="pt")
+              y=m.generate(**b,max_new_tokens=2,do_sample=False,use_cache=False)
+              assert y.shape[1]>b["input_ids"].shape[1]
+          path=root/"math_native_reload.json"
+          path.write_text(json.dumps({"passed":True,"strict_load":True,"finite_weights":True,"generation_smoke":True}))
+          mf=root/"release_manifest.json";manifest=json.loads(mf.read_text())
+          manifest["files"][path.name]=hashlib.sha256(path.read_bytes()).hexdigest();mf.write_text(json.dumps(manifest,indent=2))
+          PY
+      - name: Stage candidate with immutable parent checks
+        id: stage
+        run: python bio-v22/scripts/publish_math_science.py --mode stage --folder "$RUNNER_TEMP/math-candidate"
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: math-science-training-evidence
+          path: |
+            ${{ runner.temp }}/math-progress/
+            ${{ runner.temp }}/math-candidate/*.json
+          if-no-files-found: warn
+          retention-days: 30
+  evaluate:
+    needs: train
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        shard: [0,1,2,3,4,5,6,7]
+    env:
+      MATH_CANDIDATE_SHA: ${{ needs.train.outputs.sha }}
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      HF_HUB_ETAG_TIMEOUT: '60'
+      HF_HUB_DOWNLOAD_TIMEOUT: '120'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install huggingface_hub==0.34.4 tokenizers==0.21.4 safetensors==0.5.3 transformers==4.51.3 requests==2.32.5
+      - run: python bio-v22/scripts/evaluate_math_candidate.py --revision math_candidate --shard "${{ matrix.shard }}" --out "$RUNNER_TEMP/full/report.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: math-full-${{ matrix.shard }}
+          path: ${{ runner.temp }}/full/report.json
+          if-no-files-found: error
+  aggregate:
+    needs: [train,evaluate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install huggingface_hub==0.34.4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: math-full-*
+          path: reports
+      - run: python bio-v22/scripts/math_full_gate.py --candidate "$CANDIDATE" --reports reports --out full/evaluation_math_science_full.json
+        env:
+          CANDIDATE: ${{ needs.train.outputs.sha }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: math-full-complete
+          path: full/evaluation_math_science_full.json
+          if-no-files-found: error
+          retention-days: 30
+  publish:
+    needs: [train,aggregate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    if: github.ref == 'refs/heads/feature/bio-v22-foundation'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install huggingface_hub==0.34.4
+      - uses: actions/download-artifact@v4
+        with:
+          name: math-full-complete
+          path: full
+      - run: python bio-v22/scripts/publish_math_science.py --mode finalize --folder "$RUNNER_TEMP/math-release" --candidate "$CANDIDATE" --report full/evaluation_math_science_full.json
+        env:
+          CANDIDATE: ${{ needs.train.outputs.sha }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
