@@ -1,0 +1,81 @@
+name: Bio v2.2 isolated KV cache and full router controls
+on:
+  push:
+    branches: [feature/bio-v22-research-controls]
+    paths: ['.github/workflows/bio-v22-research-controls.yml','bio-v22/scripts/kv_cache_experiment.py','bio-v22/scripts/full_router_control.py','bio-v22/tests/test_kv_experiment.py','bio-v22/scripts/aggregate_router_controls.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+  HF_HUB_ETAG_TIMEOUT: '60'
+  HF_HUB_DOWNLOAD_TIMEOUT: '120'
+jobs:
+  kv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install huggingface_hub==0.34.4 tokenizers==0.21.4 safetensors==0.5.3 transformers==4.51.3 requests==2.32.5 datasets==3.6.0
+      - run: PYTHONPATH=bio-v22 python -m unittest discover -s bio-v22/tests -v
+      - run: python bio-v22/scripts/kv_cache_experiment.py --out evidence/kv_cache.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kv-cache-evidence
+          path: evidence/kv_cache.json
+          if-no-files-found: error
+  router:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        variant: [B,C1,C2]
+        seed: [17,29,41]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install huggingface_hub==0.34.4 tokenizers==0.21.4 safetensors==0.5.3 transformers==4.51.3 requests==2.32.5 datasets==3.6.0
+      - name: Reconstruct pinned corpus and exclude previous training documents
+        run: |
+          python bio-v22/scripts/prepare_seed_corpus.py --out "$RUNNER_TEMP/seed"
+          python bio-v22/scripts/prepare_million_corpus.py --seed-corpus "$RUNNER_TEMP/seed" --out "$RUNNER_TEMP/science" --reports "$RUNNER_TEMP/research" --papers-per-source 200
+      - run: python bio-v22/scripts/full_router_control.py --corpus "$RUNNER_TEMP/science" --variant "${{ matrix.variant }}" --seed "${{ matrix.seed }}" --out evidence/report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: router-${{ matrix.variant }}-${{ matrix.seed }}
+          path: evidence/report.json
+          if-no-files-found: error
+  aggregate:
+    needs: router
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: router-*
+          path: reports
+      - run: python bio-v22/scripts/aggregate_router_controls.py --reports reports --out evidence/full_router_controls.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: full-router-controls
+          path: evidence/full_router_controls.json
+          if-no-files-found: error
