@@ -1,0 +1,39 @@
+{
+  "candidate_record_targets": {
+    "general_english": 100000,
+    "scientific_literature": 500000,
+    "mathematical_reasoning": 500000,
+    "scientific_instruction": 500000,
+    "computer_science_engineering": 200000,
+    "research_methodology": 100000,
+    "cross_disciplinary": 100000
+  },
+  "initial_corpus_tokens": 1000000000,
+  "long_term_corpus_tokens": 100000000000,
+  "training_milestones": [
+    10000000,
+    100000000,
+    1000000000,
+    10000000000,
+    30000000000,
+    100000000000
+  ],
+  "domain_percent": {
+    "general": 30,
+    "math_statistics": 15,
+    "cs_ai": 15,
+    "physics": 10,
+    "medicine_biology": 10,
+    "engineering": 10,
+    "methodology": 5,
+    "economics_environment_social": 5
+  },
+  "constraints": {
+    "paid_compute": false,
+    "gpu_execution_by_user": true,
+    "automatic_publication": false,
+    "record_rights_required": true,
+    "contamination_screening_required": true
+  },
+  "status": "targets_not_acquired"
+}
