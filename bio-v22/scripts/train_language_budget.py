@@ -5,6 +5,8 @@ import torch
 from transformers import AutoModelForCausalLM,AutoTokenizer
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from candidate.language_adaptation import install_adapters
+from candidate.universe_packing import causal_windows
+from candidate.universe_resume import advance
 from train_language_smoke import REPO,REV
 def main():
     p=argparse.ArgumentParser()
@@ -21,7 +23,7 @@ def main():
     manifest_bytes=(a.corpus/"manifest.json").read_bytes()
     manifest=json.loads(manifest_bytes)
     approved={r["sha256"]:r for r in manifest["records"]}
-    identity={"revision":REV,"manifest":hashlib.sha256(manifest_bytes).hexdigest(),"seq":a.seq,"rank":a.rank}
+    identity={"revision":REV,"manifest":hashlib.sha256(manifest_bytes).hexdigest(),"seq":a.seq,"rank":a.rank,"cursor_version":2}
     tok=AutoTokenizer.from_pretrained(REPO,revision=REV,trust_remote_code=True)
     m,info=AutoModelForCausalLM.from_pretrained(REPO,revision=REV,trust_remote_code=True,torch_dtype=torch.float32,output_loading_info=True)
     if any(info.get(k) for k in ("missing_keys","unexpected_keys","mismatched_keys","error_msgs")):raise RuntimeError(str(info))
@@ -31,17 +33,17 @@ def main():
     opt=torch.optim.AdamW(named.values(),lr=1e-4,foreach=False)
     scaler=torch.amp.GradScaler("cuda")
     a.out.mkdir(parents=True,exist_ok=True)
-    ck=a.out/"resume.pt"; done=0; cursor=0
+    ck=a.out/"resume.pt"; done=0; cursor=0; offset=0
     if ck.exists():
         state=torch.load(ck,map_location="cpu",weights_only=True)
         if state["identity"]!=identity:raise ValueError("Resume identity mismatch")
         for n,v in named.items():v.data.copy_(state["adapters"][n])
         opt.load_state_dict(state["optimizer"]);scaler.load_state_dict(state["scaler"])
-        done=state["targets"];cursor=state["cursor"]
+        done=state["targets"];cursor=state["cursor"];offset=state["offset"]
         torch.set_rng_state(state["rng"]);torch.cuda.set_rng_state_all(state["cuda_rng"])
     def save():
         tmp=ck.with_suffix(".tmp")
-        torch.save({"identity":identity,"adapters":{n:v.detach().cpu() for n,v in named.items()},"optimizer":opt.state_dict(),"scaler":scaler.state_dict(),"targets":done,"cursor":cursor,"rng":torch.get_rng_state(),"cuda_rng":torch.cuda.get_rng_state_all()},tmp)
+        torch.save({"identity":identity,"adapters":{n:v.detach().cpu() for n,v in named.items()},"optimizer":opt.state_dict(),"scaler":scaler.state_dict(),"targets":done,"cursor":cursor,"offset":offset,"rng":torch.get_rng_state(),"cuda_rng":torch.cuda.get_rng_state_all()},tmp)
         os.replace(tmp,ck)
     def windows():
         with (a.corpus/"documents.jsonl").open() as f:
@@ -51,24 +53,23 @@ def main():
                 if r["split"]!="train":continue
                 if r.get("training_approved") is not True:raise ValueError("Explicit rights approval required")
                 ids=tok.encode(r["text"],add_special_tokens=False,verbose=False)
-                for i in range(0,len(ids)-1,a.seq):
-                    yield ids[i:i+a.seq+1]
+                yield from causal_windows(ids,a.seq)
     start=time.monotonic();steps=0;m.train()
-    for index,ids in enumerate(windows()):
+    for index,window in enumerate(windows()):
         if index<cursor:continue
         if done>=a.targets or time.monotonic()-start>=a.minutes*60:break
-        ids=ids[:a.targets-done+1]
-        if len(ids)<2:break
+        (ids,labels,count),next_cursor=advance(index,offset,window,a.targets-done)
         x=torch.tensor([ids],device="cuda")
+        y=torch.tensor([labels],device="cuda")
         opt.zero_grad(set_to_none=True)
-        with torch.autocast("cuda",dtype=torch.float16):loss=m(input_ids=x,labels=x,use_cache=False).loss
+        with torch.autocast("cuda",dtype=torch.float16):loss=m(input_ids=x,labels=y,use_cache=False).loss
         if not torch.isfinite(loss):raise RuntimeError("Nonfinite loss")
         scaler.scale(loss).backward();scaler.unscale_(opt)
         norm=torch.nn.utils.clip_grad_norm_(named.values(),1.0,error_if_nonfinite=True)
         if not norm>0:raise RuntimeError("Zero gradient")
         scale=scaler.get_scale();scaler.step(opt);scaler.update()
         if scaler.get_scale()<scale:raise RuntimeError("Skipped optimizer step")
-        done+=len(ids)-1;cursor=index+1;steps+=1
+        done+=count;cursor,offset=next_cursor;steps+=1
         print(json.dumps({"targets":done,"cursor":cursor,"loss":float(loss.detach()),"peak_bytes":torch.cuda.max_memory_allocated()}),flush=True)
         if steps%16==0:save()
     save()
