@@ -1,0 +1,21 @@
+name: Universe TDCE source probe
+on:
+  push:
+    branches: [feature/bio-v22-inference-recovery]
+    paths: ['.github/workflows/universe-tdce-probe.yml']
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install datasets huggingface_hub==0.34.4
+      - run: python bio-v22/scripts/tdce_probe_arxiv.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tdce-arxiv-probe
+          path: tdce-arxiv-probe.json
