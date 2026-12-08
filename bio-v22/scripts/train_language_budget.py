@@ -17,6 +17,7 @@ def main():
     p.add_argument("--seq",type=int,default=256)
     p.add_argument("--minutes",type=int,default=90)
     p.add_argument("--rank",type=int,default=8)
+    p.add_argument("--train-token-interfaces",action="store_true",help="Also update the migrated embeddings and LM head; requires additional GPU memory.")
     a=p.parse_args()
     if not 1<=a.targets<=9000000 or not 32<=a.seq<=512 or not 1<=a.minutes<=720 or a.rank not in (4,8,16):raise ValueError("Invalid budget")
     if not torch.cuda.is_available():raise RuntimeError("CUDA required")
@@ -35,13 +36,19 @@ def main():
             seen.add(h)
     if seen!=set(approved):raise ValueError("Manifest coverage mismatch")
     identity={"revision":REV,"manifest":hashlib.sha256(manifest_bytes).hexdigest(),"seq":a.seq,"rank":a.rank,"cursor_version":4,"target_budget":a.targets}
+    if a.train_token_interfaces: identity["train_token_interfaces"]=True
     tok=AutoTokenizer.from_pretrained(REPO,revision=REV,trust_remote_code=True)
     m,info=AutoModelForCausalLM.from_pretrained(REPO,revision=REV,trust_remote_code=True,torch_dtype=torch.float32,output_loading_info=True)
     if any(info.get(k) for k in ("missing_keys","unexpected_keys","mismatched_keys","error_msgs")):raise RuntimeError(str(info))
     assert len(tok)==m.get_input_embeddings().weight.shape[0]
-    m.to("cuda");stats=install_adapters(m,rank=a.rank,alpha=2*a.rank)
+    m.to("cuda");stats=install_adapters(m,rank=a.rank,alpha=2*a.rank,train_token_interfaces=a.train_token_interfaces)
     named={n:v for n,v in m.named_parameters() if v.requires_grad}
-    opt=torch.optim.AdamW(named.values(),lr=1e-4,foreach=False)
+    if a.train_token_interfaces:
+        lexical=[p for n,p in named.items() if n in stats["token_interfaces"]]
+        other=[p for n,p in named.items() if n not in stats["token_interfaces"]]
+        opt=torch.optim.AdamW([{"params":other,"lr":1e-4},{"params":lexical,"lr":3e-4}],foreach=False)
+    else:
+        opt=torch.optim.AdamW(named.values(),lr=1e-4,foreach=False)
     scaler=torch.amp.GradScaler("cuda")
     a.out.mkdir(parents=True,exist_ok=True)
     ck=a.out/"resume.pt"; done=0; cursor=0; offset=0
