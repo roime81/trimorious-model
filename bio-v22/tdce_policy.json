@@ -1,0 +1,37 @@
+{
+  "version": "UNIVERSE-LICENSE-v1",
+  "accept_conditionally": [
+    "cc0-1.0",
+    "cc-by-4.0",
+    "cc-by-3.0",
+    "public-domain",
+    "mit",
+    "apache-2.0"
+  ],
+  "review": [
+    "cc-by-sa",
+    "gpl"
+  ],
+  "exclude": [
+    "cc-by-nc",
+    "cc-by-nd",
+    "unknown"
+  ],
+  "required": [
+    "source_revision",
+    "document_id",
+    "sha256",
+    "original_source_url",
+    "license_evidence_url",
+    "license_evidence_sha256",
+    "attribution",
+    "review_reference"
+  ],
+  "rules": {
+    "public_domain": "Require applicable jurisdiction and documented basis",
+    "third_party": "Exclude unresolved third-party material",
+    "metadata_only": "Never sufficient by itself",
+    "automatic_approval": "Only source-specific verified evidence; ambiguous records excluded"
+  },
+  "status": "engineering policy, not legal opinion"
+}
