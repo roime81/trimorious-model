@@ -26,7 +26,7 @@ def main():
         assert v is None or 0<=v<len(t)
         c=getattr(m.config,k,None)
         assert c is None or c==v,(k,c,v)
-    prompts=["What is artificial intelligence?","Explain ant colony optimization.","Calculate 25 multiplied by 16.","Newton's second law states that"]
+    prompts=["Hello","hallo","1 + 1 =","1 + 5 =","Solve: 1 + 2a = 3a","What is artificial intelligence?","Explain ant colony optimization.","Calculate 25 multiplied by 16.","Newton's second law states that"]
     with torch.inference_mode():
         for prompt in prompts:
             for mode,formatted in (("raw",prompt),("training_qa","Question: "+prompt+"\nAnswer: ")):
