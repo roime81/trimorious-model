@@ -7,8 +7,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: bio-v22-inference-recovery
-  cancel-in-progress: true
+  group: bio-v22-inference-recovery-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   regression:
     runs-on: ubuntu-latest
