@@ -5,7 +5,7 @@ import torch
 from transformers import AutoModelForCausalLM,AutoTokenizer
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from candidate.language_adaptation import install_adapters
-from candidate.universe_packing import causal_windows
+from candidate.universe_packing import causal_windows,sft_window,interleave
 from candidate.universe_resume import advance
 from train_language_smoke import REPO,REV
 def main():
@@ -23,7 +23,7 @@ def main():
     manifest_bytes=(a.corpus/"manifest.json").read_bytes()
     manifest=json.loads(manifest_bytes)
     approved={r["sha256"]:r for r in manifest["records"]}
-    identity={"revision":REV,"manifest":hashlib.sha256(manifest_bytes).hexdigest(),"seq":a.seq,"rank":a.rank,"cursor_version":2}
+    identity={"revision":REV,"manifest":hashlib.sha256(manifest_bytes).hexdigest(),"seq":a.seq,"rank":a.rank,"cursor_version":3}
     tok=AutoTokenizer.from_pretrained(REPO,revision=REV,trust_remote_code=True)
     m,info=AutoModelForCausalLM.from_pretrained(REPO,revision=REV,trust_remote_code=True,torch_dtype=torch.float32,output_loading_info=True)
     if any(info.get(k) for k in ("missing_keys","unexpected_keys","mismatched_keys","error_msgs")):raise RuntimeError(str(info))
@@ -45,17 +45,27 @@ def main():
         tmp=ck.with_suffix(".tmp")
         torch.save({"identity":identity,"adapters":{n:v.detach().cpu() for n,v in named.items()},"optimizer":opt.state_dict(),"scaler":scaler.state_dict(),"targets":done,"cursor":cursor,"offset":offset,"rng":torch.get_rng_state(),"cuda_rng":torch.cuda.get_rng_state_all()},tmp)
         os.replace(tmp,ck)
-    def windows():
+    def category_windows(category):
         with (a.corpus/"documents.jsonl").open() as f:
             for line in f:
                 r=json.loads(line);h=hashlib.sha256(r["text"].encode()).hexdigest()
                 if h!=r["sha256"] or approved.get(h)!={k:v for k,v in r.items() if k!="text"}:raise ValueError("Manifest mismatch")
                 if r["split"]!="train":continue
                 if r.get("training_approved") is not True:raise ValueError("Explicit rights approval required")
-                ids=tok.encode(r["text"],add_special_tokens=False,verbose=False)
-                yield from causal_windows(ids,a.seq)
+                if r.get("category")!=category:continue
+                if category in ("instruction","math"):
+                    pair=json.loads(r["text"])
+                    prefix=tok.encode("Question: "+pair["prompt"]+"\nAnswer: ",add_special_tokens=False)
+                    answer=tok.encode(pair["answer"],add_special_tokens=False)
+                    yield sft_window(prefix,answer,a.seq,tok.eos_token_id)
+                else:
+                    ids=tok.encode(r["text"],add_special_tokens=False,verbose=False)
+                    yield from causal_windows(ids,a.seq)
+    def windows():
+        weights={"language":12,"science":5,"instruction":2,"math":1}
+        yield from interleave({k:category_windows(k) for k in weights},weights)
     start=time.monotonic();steps=0;m.train()
-    for index,window in enumerate(windows()):
+    for index,(category,window) in enumerate(windows()):
         if index<cursor:continue
         if done>=a.targets or time.monotonic()-start>=a.minutes*60:break
         (ids,labels,count),next_cursor=advance(index,offset,window,a.targets-done)
@@ -70,7 +80,7 @@ def main():
         scale=scaler.get_scale();scaler.step(opt);scaler.update()
         if scaler.get_scale()<scale:raise RuntimeError("Skipped optimizer step")
         done+=count;cursor,offset=next_cursor;steps+=1
-        print(json.dumps({"targets":done,"cursor":cursor,"loss":float(loss.detach()),"peak_bytes":torch.cuda.max_memory_allocated()}),flush=True)
+        print(json.dumps({"targets":done,"category":category,"cursor":cursor,"loss":float(loss.detach()),"peak_bytes":torch.cuda.max_memory_allocated()}),flush=True)
         if steps%16==0:save()
     save()
     print(json.dumps({"targets":done,"session_steps":steps,"adaptation":stats,"release_approved":False}),flush=True)
