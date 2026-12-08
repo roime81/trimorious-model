@@ -1,0 +1,26 @@
+name: Bio v2.2 inference recovery
+on:
+  push:
+    branches: [feature/bio-v22-inference-recovery]
+    paths: ['bio-v22/candidate/**', 'bio-v22/tests/**', '.github/workflows/bio-v22-inference-recovery.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bio-v22-inference-recovery
+  cancel-in-progress: true
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r bio-v22/requirements.txt
+      - run: python -m unittest discover -s tests -p 'test_candidate.py' -v
+        working-directory: bio-v22
+      - run: python -m unittest discover -s tests -p 'test_inference_budget.py' -v
+        working-directory: bio-v22
