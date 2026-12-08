@@ -1,0 +1,19 @@
+name: Universe 2.3 optimizer recovery
+on:
+  push:
+    branches: [feature/bio-v22-inference-recovery]
+    paths: ['.github/workflows/universe-23-optimizer.yml','bio-v22/tests/test_universe_optimizer_resume.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: cd bio-v22 && python -m unittest discover -s tests -p 'test_universe*.py'
