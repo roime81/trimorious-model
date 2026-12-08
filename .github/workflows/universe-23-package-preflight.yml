@@ -1,0 +1,38 @@
+name: Universe 2.3 package preflight
+on:
+  push:
+    branches: [feature/bio-v22-inference-recovery]
+    paths: ['.github/workflows/universe-23-package-preflight.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: universe-review-registry
+          run-id: 47988121653
+          github-token: ${{ github.token }}
+          path: inputs/registry
+      - uses: actions/download-artifact@v4
+        with:
+          name: universe-curriculum
+          run-id: 47989036522
+          github-token: ${{ github.token }}
+          path: inputs/curriculum
+      - uses: actions/download-artifact@v4
+        with:
+          name: universe-curriculum-qa
+          run-id: 47990287319
+          github-token: ${{ github.token }}
+          path: inputs/qa
+      - run: python bio-v22/scripts/universe_package_preflight.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: universe-package-preflight
+          path: universe-package-preflight.json
