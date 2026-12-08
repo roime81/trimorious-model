@@ -1,0 +1,11 @@
+# WP09 Language Intelligence Recovery
+Parent research checkpoint: 0f44fe35163cfbe98b61a8076cd209fbcb9509c0. Preserve main and all prior weights.
+## Evidence
+Million continuation trained embeddings, head and norms only. Attention, experts, router and trails were frozen. Main FP32 diagnostic reproduced incoherent text despite successful strict loading and finite logits. Million GPQA 44/198 versus main 58/198 failed promotion.
+## Proposed first experiment
+10,000,000 cumulative measured next-token targets (9,000,000 additional), subject to compute budget and corpus clearance. Proposed allocation of new targets: 60% general English, 25% multidisciplinary scientific prose, 10% instruction completions, 5% math/logical completions. Count actual nonignored targets, not corpus size. Do not claim execution from this plan.
+Use pinned, license-cleared document sources with attribution, exact and near duplicate screening, document-disjoint holdouts and benchmark contamination screening. Include prose, dialogue and explanatory text; exclude boilerplate and corrupted records. Compare frozen baseline against attention/expert adaptation (LoRA or full gradients depending on measured memory). Keep router/trails frozen initially to isolate effects. Verify objective shift exactly once, EOS supervision, masks, finite gradients, actual optimizer updates, checkpoint resume and strict reload. Record actual trainable parameter counts, GPU memory, loss and throughput. No paid compute without explicit budget.
+## Evaluation
+Compare raw greedy and sampled completions with fixed prompts and seeds, held-out English and scientific loss, instruction correctness, arithmetic exactness, repetition and human coherence rubric. Add independently held-out prompts across disciplines; do not tune on release tests. Report all outputs including failures. Require coherent answers and existing benchmark gates (PubMedQA >=169, GPQA >=58, GSM8K >0, invalid <1302), plus strict checkpoint reload and native context regression. Thresholds for new coherence suite must be preregistered before training. No promotion on failed gates.
+## Scale
+10M is a diagnostic milestone, not sufficient evidence of language competence. 100M and larger stages require separate resource planning. Retain 2048 context and uncached generation until separately validated.
