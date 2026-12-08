@@ -24,6 +24,16 @@ def main():
     manifest_bytes=(a.corpus/"manifest.json").read_bytes()
     manifest=json.loads(manifest_bytes)
     approved={r["sha256"]:r for r in manifest["records"]}
+    if len(approved)!=len(manifest["records"]):raise ValueError("Duplicate manifest records")
+    seen=set()
+    with (a.corpus/"documents.jsonl").open() as f:
+        for line in f:
+            r=json.loads(line);h=hashlib.sha256(r["text"].encode()).hexdigest()
+            if h in seen or h!=r["sha256"] or approved.get(h)!={k:v for k,v in r.items() if k!="text"}:raise ValueError("Corpus integrity mismatch")
+            if r.get("training_approved") is not True or r.get("benchmark_screened") is not True:raise ValueError("Clearance and screening required")
+            if r.get("split") not in ("train","validation") or r.get("category") not in quotas(a.targets):raise ValueError("Invalid corpus partition")
+            seen.add(h)
+    if seen!=set(approved):raise ValueError("Manifest coverage mismatch")
     identity={"revision":REV,"manifest":hashlib.sha256(manifest_bytes).hexdigest(),"seq":a.seq,"rank":a.rank,"cursor_version":4,"target_budget":a.targets}
     tok=AutoTokenizer.from_pretrained(REPO,revision=REV,trust_remote_code=True)
     m,info=AutoModelForCausalLM.from_pretrained(REPO,revision=REV,trust_remote_code=True,torch_dtype=torch.float32,output_loading_info=True)
