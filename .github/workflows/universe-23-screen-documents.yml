@@ -1,0 +1,31 @@
+name: Universe 2.3 document screening
+on:
+  push:
+    branches: [feature/bio-v22-inference-recovery]
+    paths: ['.github/workflows/universe-23-screen-documents.yml','bio-v22/scripts/universe_screen_documents.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  screen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: universe-review-registry
+          run-id: 47988121653
+          github-token: ${{ github.token }}
+          path: inputs
+      - run: pip install torch==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install transformers==4.51.3 huggingface_hub==0.34.4 datasets
+      - run: python bio-v22/scripts/universe_screen_documents.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: universe-document-screening
+          path: universe-document-screening*.json*
