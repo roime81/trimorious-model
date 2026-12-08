@@ -1,0 +1,25 @@
+name: BIO v2.2 Stage B corpus review
+on:
+  push:
+    branches: [feature/bio-v22-inference-recovery]
+    paths:
+      - 'bio-v22/scripts/stage_b_language_review.py'
+      - '.github/workflows/bio-v22-stage-b.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install datasets==3.6.0 huggingface_hub==0.34.4
+      - run: python bio-v22/scripts/stage_b_language_review.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stage-b-review
+          path: stage-b-review.json
