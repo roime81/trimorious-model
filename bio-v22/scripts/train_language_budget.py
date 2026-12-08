@@ -7,6 +7,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from candidate.language_adaptation import install_adapters
 from candidate.universe_packing import causal_windows,sft_window,interleave
 from candidate.universe_resume import advance
+from candidate.universe_quotas import quotas,remaining,require_capacity
 from train_language_smoke import REPO,REV
 def main():
     p=argparse.ArgumentParser()
@@ -23,7 +24,7 @@ def main():
     manifest_bytes=(a.corpus/"manifest.json").read_bytes()
     manifest=json.loads(manifest_bytes)
     approved={r["sha256"]:r for r in manifest["records"]}
-    identity={"revision":REV,"manifest":hashlib.sha256(manifest_bytes).hexdigest(),"seq":a.seq,"rank":a.rank,"cursor_version":3}
+    identity={"revision":REV,"manifest":hashlib.sha256(manifest_bytes).hexdigest(),"seq":a.seq,"rank":a.rank,"cursor_version":4,"target_budget":a.targets}
     tok=AutoTokenizer.from_pretrained(REPO,revision=REV,trust_remote_code=True)
     m,info=AutoModelForCausalLM.from_pretrained(REPO,revision=REV,trust_remote_code=True,torch_dtype=torch.float32,output_loading_info=True)
     if any(info.get(k) for k in ("missing_keys","unexpected_keys","mismatched_keys","error_msgs")):raise RuntimeError(str(info))
@@ -34,16 +35,19 @@ def main():
     scaler=torch.amp.GradScaler("cuda")
     a.out.mkdir(parents=True,exist_ok=True)
     ck=a.out/"resume.pt"; done=0; cursor=0; offset=0
+    limits=quotas(a.targets);counts=dict.fromkeys(limits,0)
     if ck.exists():
         state=torch.load(ck,map_location="cpu",weights_only=True)
         if state["identity"]!=identity:raise ValueError("Resume identity mismatch")
         for n,v in named.items():v.data.copy_(state["adapters"][n])
         opt.load_state_dict(state["optimizer"]);scaler.load_state_dict(state["scaler"])
-        done=state["targets"];cursor=state["cursor"];offset=state["offset"]
+        done=state["targets"];cursor=state["cursor"];offset=state["offset"];counts=state["category_counts"]
+        remaining(a.targets,counts)
+        if sum(counts.values())!=done:raise ValueError("Checkpoint count mismatch")
         torch.set_rng_state(state["rng"]);torch.cuda.set_rng_state_all(state["cuda_rng"])
     def save():
         tmp=ck.with_suffix(".tmp")
-        torch.save({"identity":identity,"adapters":{n:v.detach().cpu() for n,v in named.items()},"optimizer":opt.state_dict(),"scaler":scaler.state_dict(),"targets":done,"cursor":cursor,"offset":offset,"rng":torch.get_rng_state(),"cuda_rng":torch.cuda.get_rng_state_all()},tmp)
+        torch.save({"identity":identity,"adapters":{n:v.detach().cpu() for n,v in named.items()},"optimizer":opt.state_dict(),"scaler":scaler.state_dict(),"targets":done,"cursor":cursor,"offset":offset,"category_counts":counts,"rng":torch.get_rng_state(),"cuda_rng":torch.cuda.get_rng_state_all()},tmp)
         os.replace(tmp,ck)
     def category_windows(category):
         with (a.corpus/"documents.jsonl").open() as f:
@@ -64,11 +68,16 @@ def main():
     def windows():
         weights={"language":12,"science":5,"instruction":2,"math":1}
         yield from interleave({k:category_windows(k) for k in weights},weights)
+    capacity={k:sum(w[2] for w in category_windows(k)) for k in limits}
+    require_capacity(a.targets,capacity)
     start=time.monotonic();steps=0;m.train()
     for index,(category,window) in enumerate(windows()):
         if index<cursor:continue
         if done>=a.targets or time.monotonic()-start>=a.minutes*60:break
-        (ids,labels,count),next_cursor=advance(index,offset,window,a.targets-done)
+        budget=limits[category]-counts[category]
+        if budget==0:
+            cursor=index+1;offset=0;continue
+        (ids,labels,count),next_cursor=advance(index,offset,window,budget)
         x=torch.tensor([ids],device="cuda")
         y=torch.tensor([labels],device="cuda")
         opt.zero_grad(set_to_none=True)
@@ -79,9 +88,10 @@ def main():
         if not norm>0:raise RuntimeError("Zero gradient")
         scale=scaler.get_scale();scaler.step(opt);scaler.update()
         if scaler.get_scale()<scale:raise RuntimeError("Skipped optimizer step")
-        done+=count;cursor,offset=next_cursor;steps+=1
+        done+=count;counts[category]+=count;cursor,offset=next_cursor;steps+=1
+        if counts[category]==limits[category]:cursor=index+1;offset=0
         print(json.dumps({"targets":done,"category":category,"cursor":cursor,"loss":float(loss.detach()),"peak_bytes":torch.cuda.max_memory_allocated()}),flush=True)
         if steps%16==0:save()
     save()
-    print(json.dumps({"targets":done,"session_steps":steps,"adaptation":stats,"release_approved":False}),flush=True)
+    print(json.dumps({"targets":done,"category_counts":counts,"complete":done==a.targets,"session_steps":steps,"adaptation":stats,"release_approved":False}),flush=True)
 if __name__=="__main__":main()
