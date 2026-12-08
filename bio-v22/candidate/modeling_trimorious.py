@@ -200,5 +200,29 @@ class TrimoriousBioForCausalLM(PreTrainedModel,GenerationMixin):
         if not return_dict:
             return (logits,) if loss is None else (loss,logits)
         return CausalLMOutputWithPast(loss=loss,logits=logits)
+    def generate(self, inputs=None, generation_config=None, **kwargs):
+        # This decoder has no cache and its context is a hard limit.
+        ids = inputs if inputs is not None else kwargs.get("input_ids")
+        if ids is None or ids.ndim != 2 or ids.shape[1] == 0:
+            raise ValueError("Nonempty rank-2 input_ids required")
+        if kwargs.get("inputs_embeds") is not None:
+            raise ValueError("inputs_embeds generation is not supported")
+        remaining = self.config.max_position_embeddings - ids.shape[1]
+        if remaining <= 0:
+            raise ValueError("Input fills or exceeds model context; shorten the prompt")
+        cfg = generation_config if generation_config is not None else self.generation_config
+        requested = kwargs.get("max_new_tokens", getattr(cfg, "max_new_tokens", None))
+        if requested is None:
+            total = kwargs.get("max_length", getattr(cfg, "max_length", 20))
+            requested = total - ids.shape[1]
+        if type(requested) is not int or requested <= 0:
+            raise ValueError("Requested generation length must be positive")
+        kwargs["max_new_tokens"] = min(requested, remaining)
+        minimum = kwargs.get("min_new_tokens", getattr(cfg, "min_new_tokens", None))
+        if minimum is not None and minimum > kwargs["max_new_tokens"]:
+            raise ValueError("Minimum generation length exceeds available context")
+        kwargs["use_cache"] = False
+        return super().generate(inputs=inputs, generation_config=generation_config, **kwargs)
+
     def prepare_inputs_for_generation(self,input_ids,attention_mask=None,**kwargs):
         return {"input_ids":input_ids,"attention_mask":attention_mask,"use_cache":False}
