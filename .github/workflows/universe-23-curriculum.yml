@@ -1,0 +1,23 @@
+name: Universe 2.3 curriculum expansion
+on:
+  push:
+    branches: [feature/bio-v22-inference-recovery]
+    paths: ['.github/workflows/universe-23-curriculum.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  curriculum:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install transformers==4.51.3 huggingface_hub==0.34.4 tokenizers==0.21.4 datasets==3.6.0
+      - run: python bio-v22/scripts/universe_curriculum.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: universe-curriculum
+          path: universe-curriculum*.json*
