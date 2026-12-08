@@ -1,0 +1,58 @@
+{
+  "programme": "TRIMORIOUS Maximum Capacity",
+  "scope": "multidisciplinary scientific intelligence",
+  "candidate_corpus_tokens": 100000000000,
+  "corpus_allocations": {
+    "language": 30000000000,
+    "science": 30000000000,
+    "math": 10000000000,
+    "code": 10000000000,
+    "instruction": 8000000000,
+    "research": 5000000000,
+    "symbolic": 4000000000,
+    "multilingual": 3000000000
+  },
+  "cumulative_training_milestones": [
+    1000000,
+    10000000,
+    100000000,
+    1000000000,
+    10000000000,
+    30000000000,
+    100000000000
+  ],
+  "context_milestones": [
+    2048,
+    4096,
+    8192,
+    32768,
+    65536,
+    131072
+  ],
+  "instruction_examples_target": 5000000,
+  "math_examples_target": 10000000,
+  "work_packages": {
+    "WP09": "Language recovery",
+    "WP10": "Extended context",
+    "WP11": "Corpus acquisition",
+    "WP12": "Instruction intelligence",
+    "WP13": "Mathematical reasoning",
+    "WP14": "Distributed training",
+    "WP15": "Reinforcement learning",
+    "WP16": "Expert specialization",
+    "WP17": "Evaluation",
+    "WP18": "Inference",
+    "WP19": "Checkpoint governance",
+    "WP20": "8B and 32B architecture research"
+  },
+  "gates": {
+    "paid_compute_authorized": false,
+    "automatic_promotion": false,
+    "require_rights_clearance": true,
+    "require_independent_holdout": true,
+    "require_coherence_recovery": true,
+    "require_measured_optimizer_targets": true,
+    "require_hardware_preflight": true
+  },
+  "status": "planning targets, not achieved capacity"
+}
