@@ -1,0 +1,54 @@
+name: Universe 2.3 Alpha baseline
+on:
+  push:
+    branches: [feature/bio-v22-inference-recovery]
+    paths: ['.github/workflows/universe-23-alpha.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  alpha:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install transformers==4.51.3 huggingface_hub==0.34.4 tokenizers==0.21.4 safetensors==0.5.3
+      - name: Stage verified loadable baseline
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os,json,shutil
+          from pathlib import Path
+          from huggingface_hub import HfApi,snapshot_download
+          from transformers import AutoModelForCausalLM,AutoTokenizer
+          import torch
+          parent="roime81/trimorious-22-bio-TRIMORIOUS_BIO_v2.2"
+          rev="0f44fe35163cfbe98b61a8076cd209fbcb9509c0"
+          dest="roime81/trimorious-23-universe"
+          api=HfApi(token=os.environ["HF_TOKEN"])
+          info=api.model_info(dest)
+          assert info.private
+          folder=Path("alpha")
+          snapshot_download(parent,revision=rev,local_dir=folder,allow_patterns=["*.json","*.py","*.safetensors","*.model","*.txt"])
+          shutil.copyfile("bio-v22/candidate/modeling_trimorious.py",folder/"modeling_trimorious.py")
+          shutil.copyfile("bio-v22/candidate/inference_budget.py",folder/"inference_budget.py")
+          tok=AutoTokenizer.from_pretrained(folder,trust_remote_code=True)
+          model,loading=AutoModelForCausalLM.from_pretrained(folder,trust_remote_code=True,output_loading_info=True,torch_dtype=torch.float32)
+          assert not any(loading.get(k) for k in ("missing_keys","unexpected_keys","mismatched_keys","error_msgs")),loading
+          model.eval()
+          assert len(tok)==model.get_input_embeddings().weight.shape[0]
+          x=tok("Explain scientific reasoning.",return_tensors="pt")
+          with torch.inference_mode():
+              y=model.generate(**x,max_new_tokens=8,do_sample=False,use_cache=False)
+          assert y.shape[1]>x["input_ids"].shape[1]
+          status={"production_ready":False,"weights_published":True,"new_training_targets":0,"parent_revision":rev,"strict_reload_pass":True,"generation_execution_pass":True,"coherence_validated":False,"context_boundary_validated":False}
+          (folder/"release-status.json").write_text(json.dumps(status,indent=2))
+          (folder/"README.md").write_text("---\nlibrary_name: transformers\npipeline_tag: text-generation\n---\n# TRIMORIOUS 2.3 UNIVERSE Alpha baseline\nPrivate research staging only. Inherited v2.2 million-target weights; no new training. Known incoherent generation. Context guard code updated, full boundary testing pending. Not production ready. Parent revision: "+rev+"\n")
+          result=api.upload_folder(repo_id=dest,repo_type="model",folder_path=folder,ignore_patterns=[".cache/**"],commit_message="Stage inherited Alpha baseline; not production ready",parent_commit=info.sha)
+          print("UNIVERSE_ALPHA",result.oid)
+          PY
