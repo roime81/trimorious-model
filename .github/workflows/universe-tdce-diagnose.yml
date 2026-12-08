@@ -1,0 +1,29 @@
+name: Universe TDCE evidence diagnosis
+on:
+  push:
+    branches: [feature/bio-v22-inference-recovery]
+    paths: ['.github/workflows/universe-tdce-diagnose.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: tdce-arxiv-evidence
+          run-id: 47998623198
+          github-token: ${{ github.token }}
+          path: evidence
+      - run: |
+          python - <<'PY'
+          import json,collections,pathlib,xml.etree.ElementTree as ET
+          rows=json.loads(pathlib.Path('evidence/tdce-arxiv-evidence.json').read_text())
+          print('LICENSE_PAIRS',json.dumps([{'id':r['id'],'dataset':r.get('metadata_license'),'original':r.get('original_license'),'authors_present':bool(r.get('authors')),'title_present':bool(r.get('title')),'status':r['status']} for r in rows]))
+          for p in sorted(pathlib.Path('evidence').rglob('*.xml'))[:2]:
+              root=ET.parse(p).getroot()
+              print('XML_TAGS',sorted({e.tag for e in root.iter()}))
+              print('OAI_ERRORS',[e.text for e in root.iter() if e.tag.endswith('}error')])
+          PY
