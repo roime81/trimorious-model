@@ -65,3 +65,14 @@ class IntegratedTests(unittest.TestCase):
             torch.testing.assert_close(self.m(x).logits,fresh(x).logits)
             result=fresh.generate(x,attention_mask=torch.ones_like(x),token_type_ids=torch.zeros_like(x),max_new_tokens=2,do_sample=False)
             self.assertGreater(result.shape[1],x.shape[1])
+
+    def test_generation_context_guard(self):
+        self.m.eval()
+        x=torch.ones((1,22),dtype=torch.long)
+        y=self.m.generate(x,attention_mask=torch.ones_like(x),max_new_tokens=100,do_sample=False)
+        self.assertGreater(y.shape[1],22)
+        self.assertLessEqual(y.shape[1],24)
+        with self.assertRaisesRegex(ValueError,"context"):
+            self.m.generate(torch.ones((1,24),dtype=torch.long),max_new_tokens=1)
+        with self.assertRaisesRegex(ValueError,"Minimum"):
+            self.m.generate(x,max_new_tokens=100,min_new_tokens=3)
