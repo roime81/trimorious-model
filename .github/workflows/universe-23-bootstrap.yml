@@ -1,0 +1,52 @@
+name: Trimorious 2.3 Universe staging
+on:
+  push:
+    branches: [feature/bio-v22-inference-recovery]
+    paths: ['.github/workflows/universe-23-bootstrap.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install huggingface_hub==0.34.4
+      - name: Create isolated staging repository
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os, json
+          from huggingface_hub import HfApi, CommitOperationAdd
+          api=HfApi(token=os.environ["HF_TOKEN"])
+          repo="roime81/trimorious-23-universe"
+          api.create_repo(repo,repo_type="model",private=True,exist_ok=True)
+          info=api.model_info(repo)
+          if not info.private:
+              raise RuntimeError("Existing destination is public; refusing staging upload")
+          card="""---
+          library_name: transformers
+          pipeline_tag: text-generation
+          tags:
+          - scientific-research
+          - research-preview
+          ---
+          # TRIMORIOUS 2.3 — UNIVERSE
+
+          Private release staging. Not production ready. No model weights are included in this bootstrap.
+          Intended scope: multidisciplinary scientific intelligence.
+
+          Parent candidate: roime81/trimorious-22-bio-TRIMORIOUS_BIO_v2.2
+          Revision: 0f44fe35163cfbe98b61a8076cd209fbcb9509c0
+
+          Parent failed scientific release gate and coherent generation diagnostics.
+          Required before release: approved corpus, measured GPU training, strict reload, independent language and scientific evaluation, context and inference tests, documented rights and limitations.
+          """
+          gate={"production_ready":False,"weights_published":False,"parent_revision":"0f44fe35163cfbe98b61a8076cd209fbcb9509c0","blockers":["corpus rights clearance","GPU adaptation","coherent generation","scientific benchmark gate","release validation"]}
+          result=api.create_commit(repo,repo_type="model",operations=[CommitOperationAdd(path_in_repo="README.md",path_or_fileobj=card.encode()),CommitOperationAdd(path_in_repo="release-status.json",path_or_fileobj=json.dumps(gate,indent=2).encode())],commit_message="Initialize Universe 2.3 private release staging",parent_commit=info.sha)
+          print("UNIVERSE_STAGING",result.oid)
+          PY
