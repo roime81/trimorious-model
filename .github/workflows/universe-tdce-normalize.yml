@@ -1,0 +1,25 @@
+name: Universe TDCE normalized evidence
+on:
+  push:
+    branches: [feature/bio-v22-inference-recovery]
+    paths: ['.github/workflows/universe-tdce-normalize.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  normalize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: tdce-arxiv-evidence
+          run-id: 47998623198
+          github-token: ${{ github.token }}
+          path: inputs
+      - run: python bio-v22/scripts/tdce_normalize_evidence.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tdce-normalized-evidence
+          path: tdce-normalized-evidence.json
