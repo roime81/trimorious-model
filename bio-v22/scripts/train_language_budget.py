@@ -1,0 +1,76 @@
+"""GPU adaptation runner. Requires reviewed corpus; never publishes weights."""
+import argparse,hashlib,json,os,sys,time
+from pathlib import Path
+import torch
+from transformers import AutoModelForCausalLM,AutoTokenizer
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from candidate.language_adaptation import install_adapters
+from train_language_smoke import REPO,REV
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--corpus",type=Path,required=True)
+    p.add_argument("--out",type=Path,required=True)
+    p.add_argument("--targets",type=int,default=9000000)
+    p.add_argument("--seq",type=int,default=256)
+    p.add_argument("--minutes",type=int,default=90)
+    p.add_argument("--rank",type=int,default=8)
+    a=p.parse_args()
+    if not 1<=a.targets<=9000000 or not 32<=a.seq<=512 or not 1<=a.minutes<=720 or a.rank not in (4,8,16):raise ValueError("Invalid budget")
+    if not torch.cuda.is_available():raise RuntimeError("CUDA required")
+    torch.manual_seed(7);torch.cuda.manual_seed_all(7)
+    manifest_bytes=(a.corpus/"manifest.json").read_bytes()
+    manifest=json.loads(manifest_bytes)
+    approved={r["sha256"]:r for r in manifest["records"]}
+    identity={"revision":REV,"manifest":hashlib.sha256(manifest_bytes).hexdigest(),"seq":a.seq,"rank":a.rank}
+    tok=AutoTokenizer.from_pretrained(REPO,revision=REV,trust_remote_code=True)
+    m,info=AutoModelForCausalLM.from_pretrained(REPO,revision=REV,trust_remote_code=True,torch_dtype=torch.float32,output_loading_info=True)
+    if any(info.get(k) for k in ("missing_keys","unexpected_keys","mismatched_keys","error_msgs")):raise RuntimeError(str(info))
+    assert len(tok)==m.get_input_embeddings().weight.shape[0]
+    m.to("cuda");stats=install_adapters(m,rank=a.rank,alpha=2*a.rank)
+    named={n:v for n,v in m.named_parameters() if v.requires_grad}
+    opt=torch.optim.AdamW(named.values(),lr=1e-4,foreach=False)
+    scaler=torch.amp.GradScaler("cuda")
+    a.out.mkdir(parents=True,exist_ok=True)
+    ck=a.out/"resume.pt"; done=0; cursor=0
+    if ck.exists():
+        state=torch.load(ck,map_location="cpu",weights_only=True)
+        if state["identity"]!=identity:raise ValueError("Resume identity mismatch")
+        for n,v in named.items():v.data.copy_(state["adapters"][n])
+        opt.load_state_dict(state["optimizer"]);scaler.load_state_dict(state["scaler"])
+        done=state["targets"];cursor=state["cursor"]
+        torch.set_rng_state(state["rng"]);torch.cuda.set_rng_state_all(state["cuda_rng"])
+    def save():
+        tmp=ck.with_suffix(".tmp")
+        torch.save({"identity":identity,"adapters":{n:v.detach().cpu() for n,v in named.items()},"optimizer":opt.state_dict(),"scaler":scaler.state_dict(),"targets":done,"cursor":cursor,"rng":torch.get_rng_state(),"cuda_rng":torch.cuda.get_rng_state_all()},tmp)
+        os.replace(tmp,ck)
+    def windows():
+        with (a.corpus/"documents.jsonl").open() as f:
+            for line in f:
+                r=json.loads(line);h=hashlib.sha256(r["text"].encode()).hexdigest()
+                if h!=r["sha256"] or approved.get(h)!={k:v for k,v in r.items() if k!="text"}:raise ValueError("Manifest mismatch")
+                if r["split"]!="train":continue
+                if r.get("training_approved") is not True:raise ValueError("Explicit rights approval required")
+                ids=tok.encode(r["text"],add_special_tokens=False,verbose=False)
+                for i in range(0,len(ids)-1,a.seq):
+                    yield ids[i:i+a.seq+1]
+    start=time.monotonic();steps=0;m.train()
+    for index,ids in enumerate(windows()):
+        if index<cursor:continue
+        if done>=a.targets or time.monotonic()-start>=a.minutes*60:break
+        ids=ids[:a.targets-done+1]
+        if len(ids)<2:break
+        x=torch.tensor([ids],device="cuda")
+        opt.zero_grad(set_to_none=True)
+        with torch.autocast("cuda",dtype=torch.float16):loss=m(input_ids=x,labels=x,use_cache=False).loss
+        if not torch.isfinite(loss):raise RuntimeError("Nonfinite loss")
+        scaler.scale(loss).backward();scaler.unscale_(opt)
+        norm=torch.nn.utils.clip_grad_norm_(named.values(),1.0,error_if_nonfinite=True)
+        if not norm>0:raise RuntimeError("Zero gradient")
+        scale=scaler.get_scale();scaler.step(opt);scaler.update()
+        if scaler.get_scale()<scale:raise RuntimeError("Skipped optimizer step")
+        done+=len(ids)-1;cursor=index+1;steps+=1
+        print(json.dumps({"targets":done,"cursor":cursor,"loss":float(loss.detach()),"peak_bytes":torch.cuda.max_memory_allocated()}),flush=True)
+        if steps%16==0:save()
+    save()
+    print(json.dumps({"targets":done,"session_steps":steps,"adaptation":stats,"release_approved":False}),flush=True)
+if __name__=="__main__":main()
