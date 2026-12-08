@@ -1,5 +1,5 @@
 """Export a locally trained candidate, never auto-promote."""
-import argparse,json,hashlib,sys
+import argparse,json,hashlib,sys,shutil
 from pathlib import Path
 import torch
 from transformers import AutoModelForCausalLM,AutoTokenizer
@@ -31,6 +31,8 @@ def main():
     torch.testing.assert_close(before,after,rtol=0.001,atol=0.001)
     a.out.mkdir(parents=True,exist_ok=False)
     m.save_pretrained(a.out,safe_serialization=True);t.save_pretrained(a.out)
+    # Preserve the reviewed inference context guard in exported remote code.
+    shutil.copyfile(Path(__file__).resolve().parents[1]/"candidate"/"modeling_trimorious.py",a.out/"modeling_trimorious.py")
     del m
     loaded,info=AutoModelForCausalLM.from_pretrained(a.out,trust_remote_code=True,output_loading_info=True)
     assert not any(info.get(k) for k in ("missing_keys","unexpected_keys","mismatched_keys","error_msgs")),info
