@@ -1,0 +1,22 @@
+{
+  "baseline_revision": "8e5926ad091e7310a51a48ba859692b5965cbd03",
+  "candidate_revision": "0f44fe35163cfbe98b61a8076cd209fbcb9509c0",
+  "diagnostic_run": 47979342005,
+  "diagnostic_job": 147184564004,
+  "execution": "success",
+  "language_gate": "failed",
+  "greedy_repeated_trigram_ratios": {
+    "artificial_intelligence": 0.9666666666666667,
+    "ant_colony": 0.6,
+    "arithmetic": 0.6333333333333333,
+    "newton": 0.2
+  },
+  "benchmark": {
+    "PubMedQA": 169,
+    "GPQA": 44,
+    "GSM8K": 12,
+    "GSM8K_invalid": 682
+  },
+  "promotion": false,
+  "decision": "Preserve both revisions. Prioritize general language learning and attention/expert adaptation; investigate objective and initialization before scaling. No claim of corrected weights or production readiness."
+}
