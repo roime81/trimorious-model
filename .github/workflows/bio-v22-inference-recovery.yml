@@ -34,7 +34,7 @@ jobs:
           python-version: '3.11'
       - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
       - run: pip install -r bio-v22/requirements.txt
-      - run: python bio-v22/diagnose_inference.py --revision 8e5926ad091e7310a51a48ba859692b5965cbd03
+      - run: python bio-v22/diagnose_inference.py --revision 0f44fe35163cfbe98b61a8076cd209fbcb9509c0
       - uses: actions/upload-artifact@v4
         with:
           name: pinned-inference-diagnostics
