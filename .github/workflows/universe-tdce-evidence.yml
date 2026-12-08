@@ -1,0 +1,28 @@
+name: Universe TDCE original evidence
+on:
+  push:
+    branches: [feature/bio-v22-inference-recovery]
+    paths: ['.github/workflows/universe-tdce-evidence.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: tdce-arxiv-probe
+          run-id: 47998471529
+          github-token: ${{ github.token }}
+          path: inputs
+      - run: python bio-v22/scripts/tdce_verify_arxiv.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tdce-arxiv-evidence
+          path: |
+            tdce-arxiv-evidence.json
+            tdce-evidence/
