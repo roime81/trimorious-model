@@ -1,0 +1,36 @@
+name: Universe original abstract materialization
+on:
+  push:
+    branches: [feature/bio-v22-inference-recovery]
+    paths: ['.github/workflows/universe-tdce-abstracts.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  materialize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: tdce-normalized-evidence
+          run-id: 47999153997
+          github-token: ${{ github.token }}
+          path: normalized
+      - uses: actions/download-artifact@v4
+        with:
+          name: tdce-arxiv-evidence
+          run-id: 47998623198
+          github-token: ${{ github.token }}
+          path: evidence
+      - run: pip install transformers==4.51.3 huggingface_hub==0.34.4 datasets
+      - run: PYTHONPATH=bio-v22 python bio-v22/scripts/tdce_materialize_abstracts.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: universe-original-abstract-pilot
+          path: abstract-pilot/
