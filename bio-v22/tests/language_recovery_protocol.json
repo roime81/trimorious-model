@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "status": "proposed_preregistered_protocol",
+  "parent": "0f44fe35163cfbe98b61a8076cd209fbcb9509c0",
+  "generation": {
+    "max_new_tokens": 96,
+    "use_cache": false,
+    "greedy": true,
+    "sampling": {
+      "temperature": 0.7,
+      "top_p": 0.9,
+      "seeds": [
+        7,
+        19,
+        43
+      ]
+    }
+  },
+  "prompts": [
+    {
+      "id": "L01",
+      "domain": "general",
+      "prompt": "Explain why a wet towel dries faster in moving air.",
+      "criteria": "Evaporation and removal of humid air"
+    },
+    {
+      "id": "L02",
+      "domain": "general",
+      "prompt": "Describe how to organize a small library.",
+      "criteria": "Practical ordered steps"
+    },
+    {
+      "id": "L03",
+      "domain": "physics",
+      "prompt": "Explain the difference between velocity and acceleration.",
+      "criteria": "Rate of position change versus rate of velocity change"
+    },
+    {
+      "id": "L04",
+      "domain": "biology",
+      "prompt": "Why do plants need light?",
+      "criteria": "Photosynthesis and energy conversion"
+    },
+    {
+      "id": "L05",
+      "domain": "computing",
+      "prompt": "Explain why a database index can speed up a search.",
+      "criteria": "Avoids scanning all records; acknowledges tradeoffs"
+    },
+    {
+      "id": "L06",
+      "domain": "engineering",
+      "prompt": "Explain how feedback can stabilize a control system.",
+      "criteria": "Measurement, error and corrective action"
+    },
+    {
+      "id": "L07",
+      "domain": "math",
+      "prompt": "A rectangle is 13 meters long and 7 meters wide. What is its area?",
+      "criteria": "91 square meters"
+    },
+    {
+      "id": "L08",
+      "domain": "instruction",
+      "prompt": "Give exactly two benefits of documenting an experiment.",
+      "criteria": "Two distinct relevant benefits"
+    },
+    {
+      "id": "L09",
+      "domain": "research",
+      "prompt": "Distinguish correlation from causation using a simple example.",
+      "criteria": "Association does not establish causal effect"
+    },
+    {
+      "id": "L10",
+      "domain": "uncertainty",
+      "prompt": "Can a single experiment prove a scientific theory in all circumstances?",
+      "criteria": "No; explains limits of evidence"
+    }
+  ],
+  "rubric": {
+    "coherence": "0 incoherent, 1 partly coherent, 2 coherent",
+    "correctness": "0 wrong, 1 partly correct, 2 correct",
+    "instruction": "0 ignored, 1 partial, 2 followed",
+    "review": "Two independent reviewers blinded to revision; disagreements adjudicated; publish all outputs"
+  },
+  "proposed_gates": {
+    "mean_coherence_min": 1.5,
+    "mean_correctness_min": 1.5,
+    "mean_instruction_min": 1.5,
+    "empty_outputs_max": 0,
+    "repeated_trigram_ratio_max_per_output": 0.25,
+    "benchmark_gates_unchanged": true
+  },
+  "limitations": "Public development evaluation prompts are not a sealed final holdout. Exclude from training; use independently held-out final prompts and document contamination checks. Thresholds are engineering proposals, not established scientific standards."
+}
