@@ -1,0 +1,26 @@
+name: Universe 2.3 rights gate
+on:
+  push:
+    branches: [feature/bio-v22-inference-recovery]
+    paths: ['.github/workflows/universe-23-rights.yml','bio-v22/scripts/universe_rights_gate.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  rights:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: universe-document-screening
+          run-id: 47996509488
+          github-token: ${{ github.token }}
+          path: inputs
+      - run: python bio-v22/scripts/universe_rights_gate.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: universe-rights-review
+          path: universe-rights-*.json*
