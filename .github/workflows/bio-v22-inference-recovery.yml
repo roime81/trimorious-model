@@ -24,3 +24,18 @@ jobs:
         working-directory: bio-v22
       - run: python -m unittest discover -s tests -p 'test_inference_budget.py' -v
         working-directory: bio-v22
+  diagnostics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r bio-v22/requirements.txt
+      - run: python bio-v22/diagnose_inference.py --revision 8e5926ad091e7310a51a48ba859692b5965cbd03
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pinned-inference-diagnostics
+          path: inference-diagnostics.json
