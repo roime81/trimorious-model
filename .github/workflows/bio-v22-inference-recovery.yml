@@ -1,8 +1,8 @@
 name: Bio v2.2 inference recovery
 on:
   push:
-    branches: [feature/bio-v22-inference-recovery]
-    paths: ['bio-v22/candidate/**', 'bio-v22/tests/**', '.github/workflows/bio-v22-inference-recovery.yml']
+    branches: [feature/bio-v22-inference-recovery, fix/bio-v22-lexical-recovery]
+    paths: ['bio-v22/candidate/**', 'bio-v22/tests/**', 'bio-v22/diagnose_inference.py', 'bio-v22/scripts/train_language_budget.py', '.github/workflows/bio-v22-inference-recovery.yml']
   workflow_dispatch:
 permissions:
   contents: read

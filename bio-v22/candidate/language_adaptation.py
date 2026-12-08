@@ -18,7 +18,7 @@ class LowRankLinear(nn.Module):
     def forward(self,x):
         return self.base(x)+self.b(self.a(x))*self.scale
 
-def install_adapters(model,rank=8,alpha=16):
+def install_adapters(model,rank=8,alpha=16,*,train_token_interfaces=False):
     targets=[(n,m) for n,m in model.named_modules() if isinstance(m,nn.Linear) and (".attn." in n or ".experts." in n)]
     if not targets or any(isinstance(m,LowRankLinear) for m in model.modules()):
         raise ValueError("Missing targets or adapters already installed")
@@ -28,7 +28,14 @@ def install_adapters(model,rank=8,alpha=16):
     for name,base in targets:
         parent,attr=name.rsplit(".",1)
         setattr(model.get_submodule(parent),attr,LowRankLinear(base,rank,alpha))
-    return {"targets":[n for n,_ in targets],"trainable":sum(p.numel() for p in model.parameters() if p.requires_grad),"total":sum(p.numel() for p in model.parameters())}
+    lexical=[]
+    if train_token_interfaces:
+        for layer in (model.get_input_embeddings(), model.get_output_embeddings()):
+            layer.requires_grad_(True)
+        lexical=[n for n,p in model.named_parameters() if p.requires_grad and (p is model.get_input_embeddings().weight or p is model.get_output_embeddings().weight)]
+        if len(lexical)!=2:
+            raise ValueError("Expected distinct trainable embeddings and LM head")
+    return {"token_interfaces":lexical,"targets":[n for n,_ in targets],"trainable":sum(p.numel() for p in model.parameters() if p.requires_grad),"total":sum(p.numel() for p in model.parameters())}
 
 @torch.no_grad()
 def merge_adapters(model):
