@@ -1,0 +1,27 @@
+name: BIO v2.2 curriculum pilot
+on:
+  push:
+    branches: [feature/bio-v22-inference-recovery]
+    paths:
+      - 'bio-v22/scripts/build_instruction_pilot.py'
+      - '.github/workflows/bio-v22-curriculum-pilot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install datasets==3.6.0 huggingface_hub==0.34.4 transformers==4.51.3 tokenizers==0.21.4
+      - run: python bio-v22/scripts/build_instruction_pilot.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-curriculum-pilot
+          path: |
+            original-curriculum-pilot.jsonl
+            curriculum-pilot-summary.json
