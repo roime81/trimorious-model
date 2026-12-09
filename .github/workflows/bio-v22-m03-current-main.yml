@@ -19,9 +19,16 @@ jobs:
           python-version: '3.11'
       - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
       - run: pip install -r bio-v22/requirements.txt
-      - run: python bio-v22/diagnose_inference.py --revision main --output m03-current-main.json
+      # Prior run 48308920203 failed on TokenizersBackend class resolution.
+      - name: Native audit with tokenizer compatibility and retained logs
+        run: |
+          set -o pipefail
+          python -u bio-v22/diagnose_inference.py --revision main --output m03-current-main.json 2>&1 | tee m03-current-main.log
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: m03-current-main
-          path: m03-current-main.json
+          path: |
+            m03-current-main.json
+            m03-current-main.log
           if-no-files-found: error
