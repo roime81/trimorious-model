@@ -1,0 +1,55 @@
+name: Genesis candidate preservation and audit
+on:
+  push:
+    branches: [feature/bio-v22-inference-recovery]
+    paths: ['.github/workflows/genesis-bulk-preserve.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preserve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48212091679
+          pattern: genesis-*
+          path: candidates
+      - name: Audit candidate records without granting clearance
+        run: |
+          python - <<'PY'
+          import json, hashlib, pathlib, collections
+          root=pathlib.Path('candidates')
+          report={}
+          seen=set()
+          for category in ('language','science','math','instruction'):
+              p=root/('genesis-'+category)/'documents.jsonl'
+              counts=collections.Counter()
+              licenses=collections.Counter()
+              groups=set()
+              for line in p.open():
+                  r=json.loads(line)
+                  assert r['category']==category
+                  assert r['training_approved'] is False
+                  assert hashlib.sha256(r['text'].encode()).hexdigest()==r['sha256']
+                  h=hashlib.sha256(' '.join(r['text'].casefold().split()).encode()).hexdigest()
+                  counts['rows']+=1
+                  counts['candidate_'+r['split']]+=r['candidate_targets']
+                  if h in seen: counts['duplicate_rows']+=1
+                  seen.add(h)
+                  licenses[r.get('reported_license','missing')]+=1
+                  groups.add(r['group'])
+              report[category]={'counts':dict(counts),'licenses':dict(licenses),'groups':len(groups),'file_sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'approved_targets':0}
+          pathlib.Path('candidate-audit.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-preserved-candidates
+          path: |
+            candidates/
+            candidate-audit.json
+          retention-days: 14
