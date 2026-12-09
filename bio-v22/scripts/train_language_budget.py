@@ -8,7 +8,7 @@ from candidate.language_adaptation import install_adapters
 from candidate.universe_packing import causal_windows,sft_window,interleave
 from candidate.universe_resume import advance
 from candidate.universe_quotas import quotas,remaining,require_capacity
-from train_language_smoke import REPO,REV
+from train_language_smoke import REPO,REV,TOKENIZER_SHA256,load_verified_tokenizer
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--corpus",type=Path,required=True)
@@ -35,9 +35,9 @@ def main():
             if r.get("split") not in ("train","validation") or r.get("category") not in quotas(a.targets):raise ValueError("Invalid corpus partition")
             seen.add(h)
     if seen!=set(approved):raise ValueError("Manifest coverage mismatch")
-    identity={"revision":REV,"manifest":hashlib.sha256(manifest_bytes).hexdigest(),"seq":a.seq,"rank":a.rank,"cursor_version":4,"target_budget":a.targets}
+    identity={"revision":REV,"tokenizer_sha256":TOKENIZER_SHA256,"manifest":hashlib.sha256(manifest_bytes).hexdigest(),"seq":a.seq,"rank":a.rank,"cursor_version":4,"target_budget":a.targets}
     if a.train_token_interfaces: identity["train_token_interfaces"]=True
-    tok=AutoTokenizer.from_pretrained(REPO,revision=REV,trust_remote_code=True)
+    tok=load_verified_tokenizer()
     m,info=AutoModelForCausalLM.from_pretrained(REPO,revision=REV,trust_remote_code=True,torch_dtype=torch.float32,output_loading_info=True)
     if any(info.get(k) for k in ("missing_keys","unexpected_keys","mismatched_keys","error_msgs")):raise RuntimeError(str(info))
     assert len(tok)==m.get_input_embeddings().weight.shape[0]
