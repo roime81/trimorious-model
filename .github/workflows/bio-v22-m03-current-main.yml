@@ -1,0 +1,27 @@
+name: Bio v2.2 M03 current main audit
+on:
+  push:
+    branches: [audit/bio-v22-m03-current-main]
+    paths: ['.github/workflows/bio-v22-m03-current-main.yml']
+permissions:
+  contents: read
+concurrency:
+  group: bio-v22-m03-current-main
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -r bio-v22/requirements.txt
+      - run: python bio-v22/diagnose_inference.py --revision main --output m03-current-main.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: m03-current-main
+          path: m03-current-main.json
+          if-no-files-found: error
