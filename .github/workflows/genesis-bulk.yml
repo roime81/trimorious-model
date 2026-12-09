@@ -1,0 +1,36 @@
+name: Genesis bulk acquisition
+on:
+  push:
+    branches: [feature/bio-v22-inference-recovery]
+    paths: ['.github/workflows/genesis-bulk.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acquire:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - category: language
+            budget: 10000000
+          - category: science
+            budget: 10000000
+          - category: math
+            budget: 5000000
+          - category: instruction
+            budget: 5000000
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install transformers==4.51.3 huggingface_hub==0.34.4 tokenizers==0.21.4 datasets==3.6.0
+      - run: python bio-v22/scripts/genesis_bulk.py ${{ matrix.category }} --budget ${{ matrix.budget }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-${{ matrix.category }}
+          path: genesis-${{ matrix.category }}/
+          retention-days: 3
