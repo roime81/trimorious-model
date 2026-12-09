@@ -7,7 +7,40 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from candidate.language_adaptation import install_adapters
 
 REPO="roime81/trimorious-22-bio-TRIMORIOUS_BIO_v2.2"
-REV="0f44fe35163cfbe98b61a8076cd209fbcb9509c0"
+REV="3479c7394c890e527757c588b514fa0d022f1a8d"
+TOKENIZER_SHA256="7a69cf9a74b8659b8a58c0d6bf74a39dbe394b05e7e9117f0fbb7d2d1caa98fa"
+
+def load_verified_tokenizer():
+    import pathlib, tempfile, shutil
+    from transformers import PreTrainedTokenizerFast
+    from huggingface_hub import HfApi, hf_hub_download
+    repo=REPO
+    api=HfApi()
+    cfg_path=hf_hub_download(repo,"tokenizer_config.json",revision=REV)
+    tok_path=hf_hub_download(repo,"tokenizer.json",revision=REV)
+    metadata=json.loads(pathlib.Path(cfg_path).read_text())
+    tokenizer_sha256=hashlib.sha256(pathlib.Path(tok_path).read_bytes()).hexdigest()
+    if tokenizer_sha256 != TOKENIZER_SHA256: raise RuntimeError("Tokenizer hash mismatch")
+    loader="auto"
+    if metadata.get("tokenizer_class")=="TokenizersBackend":
+        with tempfile.TemporaryDirectory() as tmp:
+            dst=pathlib.Path(tmp)
+            shutil.copyfile(tok_path,dst/"tokenizer.json")
+            metadata["tokenizer_class"]="PreTrainedTokenizerFast"
+            (dst/"tokenizer_config.json").write_text(json.dumps(metadata))
+            if api.file_exists(repo,"special_tokens_map.json",revision=REV):
+                shutil.copyfile(hf_hub_download(repo,"special_tokens_map.json",revision=REV),dst/"special_tokens_map.json")
+            t=PreTrainedTokenizerFast.from_pretrained(tmp)
+        loader="generic_fast_compatibility"
+    else:
+        t=AutoTokenizer.from_pretrained(repo,revision=REV,trust_remote_code=True)
+    from tokenizers import Tokenizer
+    original=Tokenizer.from_file(tok_path)
+    assert t.get_vocab()==original.get_vocab()
+    for probe in ("Hello","1 + 1 =","Question: Explain gravity.\\nAnswer: ","DNA α β"):
+        assert t.encode(probe,add_special_tokens=False)==original.encode(probe,add_special_tokens=False).ids
+    return t
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--corpus",type=Path,required=True)
@@ -19,7 +52,7 @@ def main():
     if not torch.cuda.is_available():raise RuntimeError("CUDA GPU required")
     torch.manual_seed(7)
     torch.cuda.manual_seed_all(7)
-    t=AutoTokenizer.from_pretrained(REPO,revision=REV,trust_remote_code=True)
+    t=load_verified_tokenizer()
     m,info=AutoModelForCausalLM.from_pretrained(REPO,revision=REV,trust_remote_code=True,torch_dtype=torch.float32,output_loading_info=True)
     if any(info.get(k) for k in ("missing_keys","unexpected_keys","mismatched_keys","error_msgs")):raise RuntimeError(str(info))
     assert len(t)==m.get_input_embeddings().weight.shape[0]
