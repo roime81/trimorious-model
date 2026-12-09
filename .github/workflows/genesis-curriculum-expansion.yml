@@ -1,0 +1,70 @@
+name: Genesis bounded curriculum expansion
+on:
+  push:
+    branches: [feature/bio-v22-inference-recovery]
+    paths: ['.github/workflows/genesis-curriculum-expansion.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        category: [math, instruction]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install 'transformers==4.57.3' 'huggingface-hub<1' tokenizers
+      - name: Generate original candidate problems and count actual tokenizer targets
+        env:
+          CATEGORY: ${{ matrix.category }}
+        run: |
+          python - <<'PY'
+          import os,json,hashlib,math
+          from fractions import Fraction
+          from pathlib import Path
+          from transformers import AutoTokenizer
+          category=os.environ['CATEGORY']
+          tok=AutoTokenizer.from_pretrained('roime81/trimorious-22-bio-TRIMORIOUS_BIO_v2.2',revision='0f44fe35163cfbe98b61a8076cd209fbcb9509c0',trust_remote_code=True)
+          out=Path('expansion');out.mkdir()
+          counts={'train':0,'validation':0}; rows=0
+          def problems(a,b):
+              if category=='math':
+                  yield 'linear',f'Solve {a}x + {b} = {a*b+b}.',f'Subtract {b} from both sides to obtain {a}x = {a*b}. Divide by {a}; x = {b}.'
+                  yield 'fraction',f'Add 1/{a} and 1/{b}.',f'Use common denominator {a*b}: the numerator is {a+b}. Reduce to {Fraction(a+b,a*b)}.'
+                  yield 'variance',f'Find the population variance of [{a-b}, {a}, {a+b}].',f'The mean is {a}. Squared deviations are {b*b}, 0, and {b*b}. Divide their sum by three: {Fraction(2*b*b,3)}.'
+                  yield 'derivative',f'Evaluate the derivative of {a}x^2 + {b}x at x=2.',f'The power rule gives {2*a}x + {b}. Substitution gives {4*a+b}.'
+                  yield 'determinant',f'Find the determinant of [[{a},1],[{b},2]].',f'For a two by two matrix subtract the off-diagonal product from the diagonal product: {2*a} - {b} = {2*a-b}.'
+              else:
+                  yield 'units',f'A sensor reports {a} readings per second for {b} seconds. Explain the expected record count and a validation check.',f'Expect {a*b} records if sampling is uninterrupted. Compare actual timestamps and counts against the expected cadence; missing or duplicate records invalidate the assumption.'
+                  yield 'confounding',f'Two sites report {a} and {b} events. Explain why raw counts cannot establish which site has greater risk.',f'Obtain exposure denominators and consistent event definitions. Compare rates with uncertainty intervals and investigate confounding before attributing differences to site effects.'
+                  yield 'energy',f'A device draws {a} watts for {b} hours. Explain how to calculate energy and the assumption.',f'At constant power, multiply watts by hours to obtain {a*b} watt-hours. If power varies, integrate measured power over time instead.'
+                  yield 'reproducibility',f'A simulation uses seed {a} and {b} trials. Explain how to make the result reproducible.',f'Record the seed, random generator, code revision, dependencies, input data and trial count. Repeat with the same configuration and separately assess sensitivity to other seeds.'
+                  yield 'measurement',f'A scale reports {a} units before calibration and {b} afterward. Explain how to investigate the difference.',f'Check reference standards, calibration records, measurement uncertainty and environmental conditions. A changed reading alone cannot distinguish instrument drift from a real change.'
+          with (out/'documents.jsonl').open('w') as f:
+              for a in range(2,402):
+                  for b in range(2,402):
+                      if counts['train']>=5000000: break
+                      for family,q,ans in problems(a,b):
+                          if counts['train']>=5000000: break
+                          group=f'expansion:{min(a,b)}:{max(a,b)}'
+                          split='validation' if int(hashlib.sha256(group.encode()).hexdigest()[:8],16)%10==0 else 'train'
+                          t=json.dumps({'prompt':q,'answer':ans})
+                          n=len(tok.encode(ans,add_special_tokens=False))+int(tok.eos_token_id is not None)
+                          r=dict(text=t,category=category,group=group,split=split,source='original-procedural-genesis-expansion',reported_license='original',family=family,sha256=hashlib.sha256(t.encode()).hexdigest(),candidate_targets=n,training_approved=False,benchmark_screened=False)
+                          f.write(json.dumps(r)+'\n');counts[split]+=n;rows+=1
+                  if counts['train']>=5000000: break
+          report=dict(category=category,rows=rows,candidate_targets=counts,budget=5000000,met=counts['train']>=5000000,approved_targets=0,limitations=['Template diversity limited','Independent quality and contamination review required'])
+          (out/'summary.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: genesis-expansion-${{ matrix.category }}
+          path: expansion/
+          retention-days: 14
